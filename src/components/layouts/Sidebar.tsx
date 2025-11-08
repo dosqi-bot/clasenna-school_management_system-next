@@ -6,9 +6,21 @@ import { usePathname } from "next/navigation";
 
 const menuItems = [
   { name: "Dashboard", icon: <Home className="w-5 h-5" />, href: "/dashboard" },
-  { name: "Students", icon: <Users className="w-5 h-5" />, href: "/console/students" },
-  { name: "Teachers", icon: <Users2 className="w-5 h-5" />, href: "/console/teachers" },
-  { name: "Settings", icon: <Settings className="w-5 h-5" />, href: "/console/settings" },
+  {
+    name: "Students",
+    icon: <Users className="w-5 h-5" />,
+    href: "/admin/students",
+  },
+  {
+    name: "Teachers",
+    icon: <Users2 className="w-5 h-5" />,
+    href: "/admin/teachers",
+  },
+  {
+    name: "Settings",
+    icon: <Settings className="w-5 h-5" />,
+    href: "/admin/settings",
+  },
 ];
 
 export default function Sidebar() {

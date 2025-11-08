@@ -1,8 +1,5 @@
-import { redirect } from "next/navigation";
-import Page from "./(pages)/page";
+import Page from "./admin/page";
 
 export default function App() {
-  // redirect("/auth/login");
-  return <Page />
+  return <Page />;
 }
-

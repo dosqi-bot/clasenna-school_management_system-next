@@ -2,69 +2,49 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { LoginForm } from "./components/login-form";
+import { loginHandler } from "./handler";
 
-export default function LoginPage() {
+export default function Page() {
   const router = useRouter();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const form = e.currentTarget;
+    const email = (form.email as HTMLInputElement).value;
+    const password = (form.password as HTMLInputElement).value;
+    const rememberMe = (form as any).remember_me_value || false;
 
-    // Contoh login dummy
-    if (email === "admin@example.com" && password === "123456") {
-      router.push("/dashboard"); 
-    } else {
-      alert("Email atau password salah");
+    setLoading(true);
+    try {
+      const { data } = await loginHandler({
+        email,
+        password,
+        remember_me: rememberMe,
+      });
+
+      localStorage.setItem("user_data", JSON.stringify(data));
+
+      if (rememberMe) {
+        localStorage.setItem("remember_me", "true");
+      } else {
+        localStorage.removeItem("remember_me");
+      }
+
+      router.push("/");
+    } catch (err: any) {
+      toast.error("Login unsuccessful!", { description: err.message });
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-500 to-indigo-600 px-4">
-      <div className="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md">
-        <h2 className="text-3xl font-bold text-center text-gray-800 mb-6">
-          Login
-        </h2>
-        <form onSubmit={handleSubmit} className="space-y-5">
-          <div>
-            <label className="block text-sm font-medium text-gray-600">
-              Email
-            </label>
-            <input
-              type="email"
-              placeholder="Masukkan email..."
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full mt-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-400 s"
-              required
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-600">
-              Password
-            </label>
-            <input
-              type="password"
-              placeholder="Masukkan password..."
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full mt-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-400 focus:outline-none"
-              required
-            />
-          </div>
-          <button
-            type="submit"
-            className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 rounded-lg transition"
-          >
-            Masuk
-          </button>
-        </form>
-        <p className="text-sm text-center text-gray-500 mt-6">
-          Belum punya akun?{" "}
-          <a href="/auth/register" className="text-blue-600 font-medium hover:underline">
-            Daftar di sini
-          </a>
-        </p>
+    <div className="flex min-h-svh w-full items-center justify-center p-6 md:p-10">
+      <div className="w-full max-w-sm">
+        <LoginForm onSubmit={handleSubmit} loading={loading} />
       </div>
     </div>
   );
