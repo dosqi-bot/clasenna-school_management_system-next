@@ -88,15 +88,13 @@ export function DynamicPage({
     key: "",
     direction: "",
   });
-
   // dynamic fetch data
   const fetchData = useCallback(async (query?: Record<string, any>) => {
     setLoading(true);
     try {
       const user = JSON.parse(localStorage.getItem("user_data") || "{}");
       const token = user.token;
-      const baseUrl = apiPath;
-      const url = new URL(baseUrl, process.env.NEXT_PUBLIC_API_URL);
+      const url = new URL(apiPath, window.location.origin);
       if (query) {
         Object.entries(query).forEach(([key, value]) => {
           if (value !== undefined && value !== null) {
@@ -110,10 +108,10 @@ export function DynamicPage({
         url.searchParams.append(slugTenantID, String(tenantId));
       }
 
-      const res = await fetch("http://localhost:1608/api/users", {
+      const res = await fetch(url.toString(), {
         method: "GET",
         headers: {
-          // Authorization: `Bearer ${token}`,
+          Authorization: `Bearer ${token}`, 
           "Content-Type": "application/json",
         },
       });
@@ -131,12 +129,14 @@ export function DynamicPage({
 
       if (!res.ok) throw new Error("Fetch failure");
 
-      const { data, totalData, page, pageSize } = await res.json();
+      const { data: { data, meta } } = await res.json(); 
+      const { limit, totalData, pageSize } = meta;
+
       if (data) {
         setData(data || []);
         setTotalData(totalData || 10);
-        setPageSize(pageSize || 25);
-        setCurrentPage(page || 1);
+        setPageSize(limit || 25);
+        setCurrentPage(pageSize || 1);
 
         // Generate query string dynamically
         const searchParams = new URLSearchParams();
@@ -168,9 +168,9 @@ export function DynamicPage({
     setSortConfig(
       latestSort
         ? {
-            key: latestSort.id,
-            direction: latestSort.desc ? "desc" : "asc",
-          }
+          key: latestSort.id,
+          direction: latestSort.desc ? "desc" : "asc",
+        }
         : { key: "", direction: "" }
     );
   }, []);

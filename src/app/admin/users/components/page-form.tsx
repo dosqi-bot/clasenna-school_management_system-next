@@ -1,5 +1,4 @@
 "use client";
-
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -27,7 +26,7 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { PageBreadcrumb } from "@/components/dynamic-page";
-import { apiPath, title } from "../page.config";
+import { apiPath, pageRoute, title } from "../page.config";
 import AsyncSelect from "react-select/async";
 import { SingleValue } from "react-select";
 import Cookies from "js-cookie";
@@ -74,6 +73,9 @@ export default function PageForm({
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const tenantID = Cookies.get("tenant");
+  
+  // Tambahan: Base URL dinamis untuk fix parsing error
+  const baseUrl = typeof window !== 'undefined' ? window.location.origin : `http://localhost:3000`;
 
   const schema = getFormSchema(!!id);
   const form = useForm<z.infer<typeof schema>>({
@@ -96,8 +98,10 @@ export default function PageForm({
     setLoading(true);
     try {
       const { repassword, role, ...cleanData } = data;
-
-      const res = await fetch(`${apiPath}/api${id ? `/${id}` : ""}`, {
+      // Ubah: Gunakan baseUrl untuk URL absolut
+      const fullApiPath = `/admin/${apiPath}${id ? `/${id}` : ""}`;
+      const url = new URL(fullApiPath, baseUrl).toString();
+      const res = await fetch(url, {
         method: id ? "PUT" : "POST",
         body: JSON.stringify({
           ...cleanData,
@@ -108,9 +112,7 @@ export default function PageForm({
           "Content-Type": "application/json",
         },
       });
-
       if (!res.ok) throw new Error(`Failed to save ${title.toLowerCase()}`);
-
       const { message } = await res.json();
       toast.success(message);
       router.replace(redirect ?? apiPath);
@@ -124,25 +126,24 @@ export default function PageForm({
 
   const fetchRoles = async () => {
     try {
-      const res = await fetch(`/admin/roles/api?tenants.id=${tenantID}`, {
+      // Ubah: Gunakan baseUrl untuk URL absolut
+      const fullRolesPath = `/admin/roles/api?tenants.id=${tenantID}`;
+      const url = new URL(fullRolesPath, baseUrl).toString();
+      const res = await fetch(url, {
         method: "GET",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
       });
-
       if (res.status === 401) {
         toast.error("Session expired. Please log in again.");
         router.push("/auth/login");
         return;
       }
-
       if (res.status === 403) {
         toast.error("You do not have permission to access this resource.");
         return;
       }
-
       if (!res.ok) throw new Error("Fetch role failure");
-
       const { data } = await res.json();
       const options = data.map((role: any) => ({
         label: role.name,
@@ -187,7 +188,6 @@ export default function PageForm({
 
   useEffect(() => {
     fetchRoles();
-
     if (defaultValues) {
       form.reset({
         ...defaultValues,
@@ -202,7 +202,7 @@ export default function PageForm({
     if (defaultValues?.role_id && roleOptions.length > 0) {
       form.setValue("role", defaultValues.role_id);
     }
-  }, [roleOptions, defaultValues?.role_id]);
+  }, [roleOptions, defaultValues?.role_id, form]);  // Tambah dependency form
 
   return (
     <SidebarInset>
@@ -232,7 +232,6 @@ export default function PageForm({
           )}
         </div>
       </header>
-
       <main className="w-full px-6 py-8">
         <div className="max-w-3xl mx-auto space-y-6">
           <div>
@@ -249,7 +248,6 @@ export default function PageForm({
                 : `Complete the ${title.toLowerCase()} data below.`}
             </p>
           </div>
-
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
               <FormField
@@ -269,7 +267,6 @@ export default function PageForm({
                   </FormItem>
                 )}
               />
-
               <FormField
                 control={form.control}
                 name="email"
@@ -288,7 +285,6 @@ export default function PageForm({
                   </FormItem>
                 )}
               />
-
               <FormField
                 control={form.control}
                 name="role"
@@ -316,7 +312,6 @@ export default function PageForm({
                   </FormItem>
                 )}
               />
-
               {!isDetail && (
                 <>
                   <FormField
@@ -336,7 +331,6 @@ export default function PageForm({
                       </FormItem>
                     )}
                   />
-
                   <FormField
                     control={form.control}
                     name="repassword"
@@ -356,12 +350,11 @@ export default function PageForm({
                   />
                 </>
               )}
-
               <div className="flex justify-end gap-3 mt-10">
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => router.push(redirect ?? apiPath)}
+                  onClick={() => router.push(redirect ?? pageRoute.list)}
                 >
                   Back
                 </Button>

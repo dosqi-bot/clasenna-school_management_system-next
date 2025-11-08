@@ -7,7 +7,7 @@ export const apiPath = "users";
 export const breadcrumb = [{ name: "User Management", href: apiPath }];
 
 export const pageRoute = {
-  list: `${apiPath}`,
+  list: `/admin/${apiPath}`,
   add: `/admin/${apiPath}/add`,
   edit: (id: string) => `/admin/${apiPath}/${id}/edit`,
   details: (id: string) => `/admin/${apiPath}/${id}`,
@@ -36,8 +36,8 @@ export const columnFormats: DefaultColumnFormat[] = [
     textClassName: "text-left",
   },
   {
-    key: "tenant_name",
-    title: "Tenant Name",
+    key: "status",
+    title: "status",
     type: "text",
     sortable: false,
     textClassName: "text-left",
@@ -71,8 +71,8 @@ export const filterFields: FilterField[] = [
     placeholder: "Search by role",
   },
   {
-    key: "tenants.name.ilike",
-    label: "Tenant Name",
+    key: "status.name.ilike",
+    label: "Status",
     type: "text",
     placeholder: "Search by tenant",
   },

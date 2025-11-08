@@ -36,6 +36,12 @@ export function getSidebar(pathname: string, user?: UserData) {
         icon: UserRound,
         isActive: pathname === "/admin/users",
       },
+            {
+        title: "Role",
+        url: "/admin/roles",
+        icon: UserRound,
+        isActive: pathname === "/admin/roles",
+      },
     ],
     navMain: [],
     // # For Sub Menu
