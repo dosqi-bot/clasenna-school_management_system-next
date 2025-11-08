@@ -21,7 +21,7 @@ export function getSidebar(pathname: string, user?: UserData) {
     user: {
       name: user?.name ?? "Guest",
       email: user?.email ?? "-",
-      avatar: "/avatars/shadcn.jpg",
+      avatar: "",
     },
     projects: [
       {

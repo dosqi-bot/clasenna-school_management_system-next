@@ -14,7 +14,6 @@ export default function Page() {
     const userRaw = localStorage.getItem("user_data") || "{}";
     const userData = JSON.parse(userRaw);
 
-    console.log("cek data", userData);
     const sidebarData = getSidebar(pathname, userData);
     setSidebar(sidebarData);
   }, [pathname]);
