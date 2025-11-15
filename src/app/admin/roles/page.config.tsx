@@ -22,25 +22,11 @@ export const columnFormats: DefaultColumnFormat[] = [
     textClassName: "mx-3 text-left",
   },
   {
-    key: "email",
-    title: "Email",
+    key: "description",
+    title: "Desc",
     type: "text",
     sortable: true,
     textClassName: "mx-3 text-left",
-  },
-  {
-    key: "role_name",
-    title: "Role Name",
-    type: "text",
-    sortable: false,
-    textClassName: "text-left",
-  },
-  {
-    key: "tenant_name",
-    title: "Tenant Name",
-    type: "text",
-    sortable: false,
-    textClassName: "text-left",
   },
   {
     key: "created_at",
