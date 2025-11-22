@@ -1,4 +1,5 @@
 "use client";
+
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -26,34 +27,28 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { PageBreadcrumb } from "@/components/dynamic-page";
-import { apiPath, pageRoute, title } from "../page.config";
+import { apiPath, pageRoute, title } from "../page.config"; 
 import AsyncSelect from "react-select/async";
 import { SingleValue } from "react-select";
 import Cookies from "js-cookie";
 
+const API_BASE_URL = "/api";
+
 const getFormSchema = (isEdit: boolean) =>
-  z
-    .object({
-      name: z.string().min(1, "Name is required"),
-      email: z.string().email("Invalid email"),
-      password: isEdit
-        ? z.string().optional()
-        : z.string().min(6, "Password must be at least 6 characters"),
-      repassword: isEdit
-        ? z.string().optional()
-        : z.string().min(6, "Confirm Password must be at least 6 characters"),
-      role: z.string().min(1, "Role is required").optional(),
-    })
-    .refine(
-      (data) =>
-        isEdit
-          ? !data.password || data.password === data.repassword
-          : data.password === data.repassword,
-      {
-        message: "Passwords do not match",
-        path: ["repassword"],
-      }
-    );
+  z.object({
+    name: z.string().min(1, "Name is required"),
+    email: z.string().email("Invalid email"),
+    password: isEdit
+      ? z.string().optional()
+      : z.string().min(6, "Password must be at least 6 characters"),
+    repassword: isEdit
+      ? z.string().optional()
+      : z.string().min(6, "Confirm Password must be at least 6 characters"),
+    role: z.string().min(1, "Role is required"),
+  }).refine((data) => isEdit ? !data.password || data.password === data.repassword : data.password === data.repassword, {
+    message: "Passwords do not match",
+    path: ["repassword"],
+  });
 
 export interface Props {
   id?: string;
@@ -63,146 +58,159 @@ export interface Props {
   breadcrumb?: PageBreadcrumb[];
 }
 
-export default function PageForm({
-  id,
-  defaultValues,
-  redirect,
-  isDetail,
-  breadcrumb,
-}: Props) {
+export default function PageForm({ id, defaultValues, redirect, isDetail, breadcrumb }: Props) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
-  const tenantID = Cookies.get("tenant");
   
-  // Tambahan: Base URL dinamis untuk fix parsing error
-  const baseUrl = typeof window !== 'undefined' ? window.location.origin : `http://localhost:3000`;
+  
+  const token = Cookies.get("token");
+
+  const [roleOptions, setRoleOptions] = useState<{ label: string; value: string }[]>([]);
 
   const schema = getFormSchema(!!id);
   const form = useForm<z.infer<typeof schema>>({
     resolver: zodResolver(schema),
-    defaultValues: defaultValues || {
-      name: "",
-      email: "",
-      password: "",
-      repassword: "",
-      role: "",
-    },
+    defaultValues: { name: "", email: "", password: "", repassword: "", role: "" },
     mode: "onChange",
   });
 
-  const [roleOptions, setRoleOptions] = useState<
-    { label: string; value: string }[]
-  >([]);
-
-  const onSubmit = async (data: z.infer<typeof schema>) => {
-    setLoading(true);
-    try {
-      const { repassword, role, ...cleanData } = data;
-      // Ubah: Gunakan baseUrl untuk URL absolut
-      const fullApiPath = `/admin/${apiPath}${id ? `/${id}` : ""}`;
-      const url = new URL(fullApiPath, baseUrl).toString();
-      const res = await fetch(url, {
-        method: id ? "PUT" : "POST",
-        body: JSON.stringify({
-          ...cleanData,
-          tenant_id: tenantID,
-          role_id: role,
-        }),
-        headers: {
-          "Content-Type": "application/json",
-        },
-      });
-      if (!res.ok) throw new Error(`Failed to save ${title.toLowerCase()}`);
-      const { message } = await res.json();
-      toast.success(message);
-      router.replace(redirect ?? apiPath);
-    } catch (err: any) {
-      const method = id ? "Edit" : "Create";
-      toast.error(`${method} unsuccessful!`, { description: err.message });
-    } finally {
-      setLoading(false);
-    }
-  };
-
+  // --- 1. FETCH ROLES & AUTO-DETECT TENANT ---
   const fetchRoles = async () => {
     try {
-      // Ubah: Gunakan baseUrl untuk URL absolut
-      const fullRolesPath = `/admin/roles/api?tenants.id=${tenantID}`;
-      const url = new URL(fullRolesPath, baseUrl).toString();
-      const res = await fetch(url, {
+      const url = new URL(`${API_BASE_URL}/roles`, window.location.origin);
+      // Kita tidak kirim filter tenantID di sini agar fetch role berhasil dulu
+
+      const res = await fetch(url.toString(), {
         method: "GET",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`
+        },
       });
-      if (res.status === 401) {
-        toast.error("Session expired. Please log in again.");
-        router.push("/auth/login");
-        return;
+
+      if (!res.ok) throw new Error("Gagal mengambil data role");
+
+      const responseJson = await res.json();
+
+      let rolesArray: any[] = [];
+      if (Array.isArray(responseJson)) {
+        rolesArray = responseJson;
+      } else if (responseJson.data && Array.isArray(responseJson.data)) {
+        rolesArray = responseJson.data;
+      } else if (responseJson.data?.data && Array.isArray(responseJson.data.data)) {
+        rolesArray = responseJson.data.data;
+      } else if (responseJson.data?.results && Array.isArray(responseJson.data.results)) {
+        rolesArray = responseJson.data.results;
       }
-      if (res.status === 403) {
-        toast.error("You do not have permission to access this resource.");
-        return;
+
+ 
+      if (rolesArray.length > 0) {
+         
+          const sampleRole = rolesArray[0];
+          console.log("Sample Role Data:", sampleRole); 
+
+         
+          const detectedTenantID = sampleRole.tenant_id || sampleRole.tenant?.id || sampleRole.school_id || sampleRole.institution_id;
+          
+          if (detectedTenantID) {
+              console.log("✅ Auto-Detected Tenant ID:", detectedTenantID);
+              Cookies.set("tenant", detectedTenantID); 
+          }
       }
-      if (!res.ok) throw new Error("Fetch role failure");
-      const { data } = await res.json();
-      const options = data.map((role: any) => ({
+      // -----------------------------------------------
+
+      const options = rolesArray.map((role: any) => ({
         label: role.name,
         value: role.id,
       }));
+
       setRoleOptions(options);
     } catch (err: any) {
-      toast.error("Get role unsuccessful!", { description: err.message });
+      console.error("Fetch role error:", err);
+    }
+  };
+
+  // --- 2. SUBMIT FORM ---
+  const onSubmit = async (data: z.infer<typeof schema>) => {
+    setLoading(true);
+    
+    // Baca Tenant ID terbaru dari Cookie (yang baru saja disimpan oleh fetchRoles)
+    const activeTenantID = Cookies.get("tenant");
+
+    if (!activeTenantID) {
+        toast.error("Gagal: ID Tenant tidak ditemukan. Pastikan role berhasil dimuat.");
+        setLoading(false);
+        return;
+    }
+
+    try {
+      const { repassword, role, ...cleanData } = data;
+      const endpoint = id ? `/users/${id}` : `/users`;
+      const url = `${API_BASE_URL}${endpoint}`;
+
+      console.log("Sending Data:", { ...cleanData, tenant_id: activeTenantID, role_id: role });
+
+      const res = await fetch(url, {
+        method: id ? "PUT" : "POST",
+        body: JSON.stringify({ 
+            ...cleanData, 
+            tenant_id: activeTenantID, // Gunakan ID yang valid
+            role_id: role 
+        }),
+        headers: {
+          "Accept": "application/json", // Mencegah redirect loop
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}` 
+        },
+      });
+
+      if (!res.ok) {
+         const errorRes = await res.json().catch(() => ({}));
+         throw new Error(errorRes.message || "Gagal menyimpan data");
+      }
+
+      const { message } = await res.json();
+      toast.success(message || "Berhasil");
+      router.replace(redirect ?? pageRoute.list);
+      router.refresh();
+    } catch (err: any) {
+      toast.error("Gagal!", { description: err.message });
+    } finally {
+      setLoading(false);
     }
   };
 
   const customStylesAsynSelect = {
     control: (base: any, state: any) => ({
       ...base,
-      backgroundColor: "white",
-      borderColor: state.isFocused ? "#d4d4d8" : "#e4e4e7", // Tailwind's slate-300 & gray-200
-      boxShadow: state.isFocused ? "0 0 0 2px rgba(59,130,246,0.5)" : "none", // blue-500 ring
-      borderRadius: "0.5rem", // rounded-md
-      minHeight: "2.5rem", // h-10
-      fontSize: "0.875rem", // text-sm
-      lineHeight: "1.25rem", // leading-5
-      paddingLeft: "0.2rem", // px-3
+      backgroundColor: isDetail ? "#f4f4f5" : "white",
+      borderColor: state.isFocused ? "#d4d4d8" : "#e4e4e7",
+      boxShadow: state.isFocused ? "0 0 0 2px rgba(59,130,246,0.5)" : "none",
+      borderRadius: "0.5rem",
+      minHeight: "2.5rem",
+      fontSize: "0.875rem",
+      paddingLeft: "0.2rem",
       paddingRight: "0.75rem",
-      "&:hover": {
-        borderColor: "#d4d4d8",
-      },
     }),
-    placeholder: (base: any) => ({
-      ...base,
-      color: "#9ca3af", // text-muted
-      fontSize: "0.875rem",
-    }),
-    singleValue: (base: any) => ({
-      ...base,
-      fontSize: "0.875rem",
-    }),
-    menu: (base: any) => ({
-      ...base,
-      zIndex: 10,
-    }),
+    menu: (base: any) => ({ ...base, zIndex: 9999 }),
   };
 
   useEffect(() => {
     fetchRoles();
-    if (defaultValues) {
-      form.reset({
-        ...defaultValues,
-        password: "",
-        repassword: "",
-        role: "",
-      });
-    }
-  }, [defaultValues]);
+  }, []);
 
   useEffect(() => {
-    if (defaultValues?.role_id && roleOptions.length > 0) {
-      form.setValue("role", defaultValues.role_id);
+    if (defaultValues && roleOptions.length > 0) {
+      const roleId = defaultValues.role_id || defaultValues.role?.id || "";
+      form.reset({
+        name: defaultValues.name || "",
+        email: defaultValues.email || "",
+        password: "",
+        repassword: "",
+        role: roleId,
+      });
     }
-  }, [roleOptions, defaultValues?.role_id, form]);  // Tambah dependency form
+  }, [defaultValues, roleOptions, form]);
 
   return (
     <SidebarInset>
@@ -217,13 +225,9 @@ export default function PageForm({
                   {breadcrumb.map((item, index) => (
                     <div key={index} className="flex items-center">
                       <BreadcrumbItem className="hidden md:block">
-                        <BreadcrumbLink href={item.href}>
-                          {item.name}
-                        </BreadcrumbLink>
+                        <BreadcrumbLink href={item.href}>{item.name}</BreadcrumbLink>
                       </BreadcrumbItem>
-                      {index + 1 !== breadcrumb.length && (
-                        <BreadcrumbSeparator className="hidden md:block ml-1" />
-                      )}
+                      {index + 1 !== breadcrumb.length && <BreadcrumbSeparator className="hidden md:block ml-1" />}
                     </div>
                   ))}
                 </BreadcrumbList>
@@ -232,22 +236,18 @@ export default function PageForm({
           )}
         </div>
       </header>
+
       <main className="w-full px-6 py-8">
         <div className="max-w-3xl mx-auto space-y-6">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">
-              {id
-                ? isDetail
-                  ? `Detail ${title}`
-                  : `Edit ${title}`
-                : `Create ${title}`}
+              {id ? (isDetail ? `Detail ${title}` : `Edit ${title}`) : `Create ${title}`}
             </h1>
             <p className="text-sm text-muted-foreground">
-              {isDetail
-                ? ""
-                : `Complete the ${title.toLowerCase()} data below.`}
+              {isDetail ? "" : `Complete the ${title.toLowerCase()} data below.`}
             </p>
           </div>
+
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
               <FormField
@@ -257,16 +257,13 @@ export default function PageForm({
                   <FormItem>
                     <FormLabel>Nama</FormLabel>
                     <FormControl>
-                      <Input
-                        disabled={isDetail}
-                        placeholder="Enter nama"
-                        {...field}
-                      />
+                      <Input disabled={isDetail} placeholder="Enter nama" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
+
               <FormField
                 control={form.control}
                 name="email"
@@ -274,17 +271,13 @@ export default function PageForm({
                   <FormItem>
                     <FormLabel>Email</FormLabel>
                     <FormControl>
-                      <Input
-                        type="email"
-                        disabled={isDetail}
-                        placeholder="Enter email"
-                        {...field}
-                      />
+                      <Input type="email" disabled={isDetail || !!id} placeholder="Enter email" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
+
               <FormField
                 control={form.control}
                 name="role"
@@ -296,14 +289,8 @@ export default function PageForm({
                         styles={customStylesAsynSelect}
                         isDisabled={isDetail}
                         defaultOptions={roleOptions}
-                        value={
-                          roleOptions.find(
-                            (option) => option.value === field.value
-                          ) || null
-                        }
-                        onChange={(
-                          option: SingleValue<{ label: string; value: string }>
-                        ) => field.onChange(option?.value)}
+                        value={roleOptions.find((op) => op.value === field.value) || null}
+                        onChange={(option: SingleValue<{ label: string; value: string }>) => field.onChange(option?.value)}
                         placeholder="Pilih Role"
                         isClearable
                       />
@@ -312,6 +299,7 @@ export default function PageForm({
                   </FormItem>
                 )}
               />
+
               {!isDetail && (
                 <>
                   <FormField
@@ -319,13 +307,9 @@ export default function PageForm({
                     name="password"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Password</FormLabel>
+                        <FormLabel>Password {id && "(Leave blank to keep current)"}</FormLabel>
                         <FormControl>
-                          <Input
-                            type="password"
-                            placeholder="Enter password"
-                            {...field}
-                          />
+                          <Input type="password" placeholder="Enter password" {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -338,11 +322,7 @@ export default function PageForm({
                       <FormItem>
                         <FormLabel>Confirm Password</FormLabel>
                         <FormControl>
-                          <Input
-                            type="password"
-                            placeholder="Repeat your password"
-                            {...field}
-                          />
+                          <Input type="password" placeholder="Repeat your password" {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -350,25 +330,11 @@ export default function PageForm({
                   />
                 </>
               )}
+
               <div className="flex justify-end gap-3 mt-10">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => router.push(redirect ?? pageRoute.list)}
-                >
-                  Back
-                </Button>
+                <Button type="button" variant="outline" onClick={() => router.push(redirect ?? pageRoute.list)}>Back</Button>
                 <Button type="submit" disabled={loading} hidden={isDetail}>
-                  {loading ? (
-                    <>
-                      <Loader2Icon className="animate-spin mr-2 h-4 w-4" />
-                      Loading...
-                    </>
-                  ) : id ? (
-                    "Edit"
-                  ) : (
-                    "Save"
-                  )}
+                  {loading ? <><Loader2Icon className="animate-spin mr-2 h-4 w-4" /> Loading...</> : id ? "Edit" : "Save"}
                 </Button>
               </div>
             </form>

@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Loader2Icon } from "lucide-react";
+import Cookies from "js-cookie";
 
 type LoginFormProps = {
   className?: string;
@@ -33,15 +34,15 @@ export function LoginForm({
 }: LoginFormProps) {
   const [rememberMe, setRememberMe] = useState(false);
 
-  // Wrapper agar rememberMe dikirim juga
+  
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    // Inject rememberMe ke dalam form sebagai hidden field agar handler.ts bisa akses
+    
     const form = e.currentTarget;
     const data = new FormData(form);
     data.set("remember_me", String(rememberMe));
-    (form as any).remember_me_value = rememberMe; // optional kalau ingin akses dari luar
+    (form as any).remember_me_value = rememberMe; 
 
     if (onSubmit) onSubmit(e);
   };

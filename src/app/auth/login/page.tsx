@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { LoginForm } from "./components/login-form";
 import { loginHandler } from "./handler";
+import Cookies from "js-cookie"; 
 
 export default function Page() {
   const router = useRouter();
@@ -19,23 +20,61 @@ export default function Page() {
 
     setLoading(true);
     try {
-      const { data } = await loginHandler({
+      const response = await loginHandler({
         email,
         password,
         remember_me: rememberMe,
       });
 
-      localStorage.setItem("user_data", JSON.stringify(data));
+    
+      console.log(">>> RESPONSE LOGIN DARI BACKEND:", response);
 
+      const data = response.data || {};
+      const token = response.token || data.token || response.access_token;
+
+      if (!token) {
+        throw new Error("Token tidak ditemukan dalam respon server.");
+      }
+
+      const cookieOptions = {
+        expires: rememberMe ? 7 : 1, 
+        secure: window.location.protocol === 'https:', 
+        sameSite: 'Lax' as const 
+      };
+
+ 
+      Cookies.set("token", token, cookieOptions);
+
+     
+      const tenantId = 
+        data.tenant_id ||          
+        data.user?.tenant_id ||   
+        data.tenant?.id ||        
+        response.tenant_id;       
+
+      if (tenantId) {
+        Cookies.set("tenant", tenantId, cookieOptions);
+        console.log("✅ Tenant ID Berhasil Disimpan:", tenantId);
+      } else {
+        console.error("❌ Tenant ID Masih Kosong! Mohon screenshot console log ini dan kirim ke Backend.");
+        // Jangan di-hardcode "1" lagi agar kita tahu kalau masih error
+      }
+
+      localStorage.setItem("user_data", JSON.stringify(data));
+      
       if (rememberMe) {
         localStorage.setItem("remember_me", "true");
       } else {
         localStorage.removeItem("remember_me");
       }
 
-      router.push("/");
+      toast.success("Login Berhasil!");
+      router.push("/admin/users"); 
+      router.refresh(); 
+
     } catch (err: any) {
-      toast.error("Login unsuccessful!", { description: err.message });
+      console.error("Login Error:", err);
+      toast.error("Login Gagal!", { description: err.message });
     } finally {
       setLoading(false);
     }
