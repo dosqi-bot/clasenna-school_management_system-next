@@ -79,11 +79,11 @@ export default function PageForm({
   const form = useForm<z.infer<typeof schema>>({
     resolver: zodResolver(schema),
     defaultValues: defaultValues || {
+      description: "",
+      duration_in_days: "",
+      features: "",
       name: "",
-      email: "",
-      password: "",
-      repassword: "",
-      role: "",
+      price: "",
     },
     mode: "onChange",
   });
@@ -257,11 +257,11 @@ export default function PageForm({
                 name="name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Nama</FormLabel>
+                    <FormLabel>Description</FormLabel>
                     <FormControl>
                       <Input
                         disabled={isDetail}
-                        placeholder="Enter nama"
+                        placeholder="Enter Description"
                         {...field}
                       />
                     </FormControl>
@@ -275,12 +275,12 @@ export default function PageForm({
                 name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Email</FormLabel>
+                    <FormLabel>Deration in days</FormLabel>
                     <FormControl>
                       <Input
-                        type="email"
+                        type="name"
                         disabled={isDetail}
-                        placeholder="Enter email"
+                        placeholder="Enter duration_in_days"
                         {...field}
                       />
                     </FormControl>
@@ -289,7 +289,7 @@ export default function PageForm({
                 )}
               />
 
-              <FormField
+              {/* <FormField
                 control={form.control}
                 name="role"
                 render={({ field }) => (
@@ -315,7 +315,7 @@ export default function PageForm({
                     <FormMessage />
                   </FormItem>
                 )}
-              />
+              /> */}
 
               {!isDetail && (
                 <>
@@ -324,11 +324,11 @@ export default function PageForm({
                     name="password"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Password</FormLabel>
+                        <FormLabel>Features</FormLabel>
                         <FormControl>
                           <Input
-                            type="password"
-                            placeholder="Enter password"
+                            type="name"
+                            placeholder="Enter features"
                             {...field}
                           />
                         </FormControl>
@@ -337,16 +337,18 @@ export default function PageForm({
                     )}
                   />
 
+
+
                   <FormField
                     control={form.control}
-                    name="repassword"
+                    name="name"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Confirm Password</FormLabel>
+                        <FormLabel>=Name</FormLabel>
                         <FormControl>
                           <Input
-                            type="password"
-                            placeholder="Repeat your password"
+                            type="name"
+                            placeholder="name"
                             {...field}
                           />
                         </FormControl>
@@ -354,6 +356,8 @@ export default function PageForm({
                       </FormItem>
                     )}
                   />
+
+
                 </>
               )}
 

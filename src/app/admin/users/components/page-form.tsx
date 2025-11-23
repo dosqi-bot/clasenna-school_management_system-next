@@ -27,7 +27,7 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { PageBreadcrumb } from "@/components/dynamic-page";
-import { apiPath, pageRoute, title } from "../page.config"; 
+import { apiPath, pageRoute, title } from "../page.config";
 import AsyncSelect from "react-select/async";
 import { SingleValue } from "react-select";
 import Cookies from "js-cookie";
@@ -44,7 +44,7 @@ const getFormSchema = (isEdit: boolean) =>
     repassword: isEdit
       ? z.string().optional()
       : z.string().min(6, "Confirm Password must be at least 6 characters"),
-    role: z.string().min(1, "Role is required"),
+    role: z.string().optional(),
   }).refine((data) => isEdit ? !data.password || data.password === data.repassword : data.password === data.repassword, {
     message: "Passwords do not match",
     path: ["repassword"],
@@ -61,8 +61,8 @@ export interface Props {
 export default function PageForm({ id, defaultValues, redirect, isDetail, breadcrumb }: Props) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
-  
-  
+
+
   const token = Cookies.get("token");
 
   const [roleOptions, setRoleOptions] = useState<{ label: string; value: string }[]>([]);
@@ -103,19 +103,19 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
         rolesArray = responseJson.data.results;
       }
 
- 
-      if (rolesArray.length > 0) {
-         
-          const sampleRole = rolesArray[0];
-          console.log("Sample Role Data:", sampleRole); 
 
-         
-          const detectedTenantID = sampleRole.tenant_id || sampleRole.tenant?.id || sampleRole.school_id || sampleRole.institution_id;
-          
-          if (detectedTenantID) {
-              console.log("✅ Auto-Detected Tenant ID:", detectedTenantID);
-              Cookies.set("tenant", detectedTenantID); 
-          }
+      if (rolesArray.length > 0) {
+
+        const sampleRole = rolesArray[0];
+        console.log("Sample Role Data:", sampleRole);
+
+
+        const detectedTenantID = sampleRole.tenant_id || sampleRole.tenant?.id || sampleRole.school_id || sampleRole.institution_id;
+
+        if (detectedTenantID) {
+          console.log("✅ Auto-Detected Tenant ID:", detectedTenantID);
+          Cookies.set("tenant", detectedTenantID);
+        }
       }
       // -----------------------------------------------
 
@@ -130,43 +130,37 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
     }
   };
 
-  // --- 2. SUBMIT FORM ---
   const onSubmit = async (data: z.infer<typeof schema>) => {
     setLoading(true);
-    
-    // Baca Tenant ID terbaru dari Cookie (yang baru saja disimpan oleh fetchRoles)
-    const activeTenantID = Cookies.get("tenant");
-
-    if (!activeTenantID) {
-        toast.error("Gagal: ID Tenant tidak ditemukan. Pastikan role berhasil dimuat.");
-        setLoading(false);
-        return;
-    }
-
     try {
       const { repassword, role, ...cleanData } = data;
       const endpoint = id ? `/users/${id}` : `/users`;
       const url = `${API_BASE_URL}${endpoint}`;
 
-      console.log("Sending Data:", { ...cleanData, tenant_id: activeTenantID, role_id: role });
+      const institutionId = JSON.parse(localStorage.getItem('user_data') ?? '').institution.id ?? '';
+
+      console.log("Sending Data:", { ...cleanData, role_id: role });
+
+      const formData = new FormData();
+      Object.entries(cleanData).forEach(([key, value]) => {
+        if (value !== undefined && value !== null) {
+          formData.append(key, value as any);
+        }
+      });
+      formData.append("institution_id", institutionId);
+      formData.append("role_id", role ?? '');
 
       const res = await fetch(url, {
         method: id ? "PUT" : "POST",
-        body: JSON.stringify({ 
-            ...cleanData, 
-            tenant_id: activeTenantID, // Gunakan ID yang valid
-            role_id: role 
-        }),
+        body: formData,
         headers: {
-          "Accept": "application/json", // Mencegah redirect loop
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}` 
+          "Authorization": `Bearer ${token}`
         },
       });
 
       if (!res.ok) {
-         const errorRes = await res.json().catch(() => ({}));
-         throw new Error(errorRes.message || "Gagal menyimpan data");
+        const errorRes = await res.json().catch(() => ({}));
+        throw new Error(errorRes.message || "Gagal menyimpan data");
       }
 
       const { message } = await res.json();
@@ -179,6 +173,46 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
       setLoading(false);
     }
   };
+
+  // const onSubmit = async (data: z.infer<typeof schema>) => {
+  //   setLoading(true);
+  //   try {
+  //     const userData: any = localStorage.getItem("user_data");
+  //     const userJson = JSON.parse(userData);
+  //     const { repassword, role, ...cleanData } = data;
+
+  //     const token = userJson.token;
+
+  //     const formData = new FormData();
+  //     formData.append("context_code", "Test");
+  //     formData.append("context_type", "teacher");
+  //     formData.append("email", cleanData.email);
+  //     formData.append("institution_id", userJson.institution.id);
+  //     formData.append("name", cleanData.name);
+  //     formData.append("password", cleanData.password ?? '');
+  //     formData.append("role_id", role ?? '');
+  //     formData.append("status", 'active');
+
+  //     await fetch("http://localhost:4000/api/users", {
+  //       method: "POST",
+  //       headers: {
+  //         "Authorization": token // <= sama seperti Swagger
+  //       },
+  //       body: formData,
+  //     });
+
+  //     // if (!res.ok) throw new Error(`Failed to save ${title.toLowerCase()}`);
+
+  //     // const { message } = await res.json();
+  //     // toast.success(message);
+  //     // router.replace(redirect ?? apiPath);
+  //   } catch (err: any) {
+  //     const method = id ? "Edit" : "Create";
+  //     toast.error(`${method} unsuccessful!`, { description: err.message });
+  //   } finally {
+  //     setLoading(false);
+  //   }
+  // };
 
   const customStylesAsynSelect = {
     control: (base: any, state: any) => ({
