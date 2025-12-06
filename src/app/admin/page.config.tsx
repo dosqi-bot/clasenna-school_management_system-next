@@ -72,35 +72,35 @@ export function getSidebar(pathname: string, user?: UserData) {
         icon: UserRound,
         isActive: pathname === "/admin/barcodes",
       },
-       {
+      {
         title: "Learning Group Members",
-        url: "/admin/learning_group_members",
+        url: "/admin/learning-group-members",
         icon: UserRound,
-        isActive: pathname === "/admin/learning_group_members",
+        isActive: pathname === "/admin/learning-group-members",
       },
-       {
+      {
         title: "Attendance Logs",
-        url: "/admin/attendance_logs",
+        url: "/admin/attendance-logs",
         icon: UserRound,
-        isActive: pathname === "/admin/attendance_logs",
+        isActive: pathname === "/admin/attendance-logs",
       },
-       {
+      {
         title: "Learning Group",
-        url: "/admin/learning_groups",
+        url: "/admin/learning-groups",
         icon: UserRound,
-        isActive: pathname === "/admin/learning_groups",
+        isActive: pathname === "/admin/learning-groups",
       },
-       {
+      {
         title: "Quizes",
-        url: "/admin/quizes",
+        url: "/admin/quizzes",
         icon: UserRound,
-        isActive: pathname === "/admin/quizes",
+        isActive: pathname === "/admin/quizzes",
       },
-       {
+      {
         title: "Quiz Sessions",
-        url: "/admin/quiz_sessions",
+        url: "/admin/quiz-sessions",
         icon: UserRound,
-        isActive: pathname === "/admin/quiz_sessions",
+        isActive: pathname === "/admin/quiz-sessions",
       },
     ],
     navMain: [],

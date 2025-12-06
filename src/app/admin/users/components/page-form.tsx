@@ -27,28 +27,42 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { PageBreadcrumb } from "@/components/dynamic-page";
-import { apiPath, pageRoute, title } from "../page.config";
+import { pageRoute, title } from "../page.config";
 import AsyncSelect from "react-select/async";
 import { SingleValue } from "react-select";
-import Cookies from "js-cookie";
 
 const API_BASE_URL = "/api";
 
 const getFormSchema = (isEdit: boolean) =>
-  z.object({
-    name: z.string().min(1, "Name is required"),
-    email: z.string().email("Invalid email"),
-    password: isEdit
-      ? z.string().optional()
-      : z.string().min(6, "Password must be at least 6 characters"),
-    repassword: isEdit
-      ? z.string().optional()
-      : z.string().min(6, "Confirm Password must be at least 6 characters"),
-    role: z.string().optional(),
-  }).refine((data) => isEdit ? !data.password || data.password === data.repassword : data.password === data.repassword, {
-    message: "Passwords do not match",
-    path: ["repassword"],
-  });
+  z
+    .object({
+      name: z.string().min(1, "Name is required"),
+      email: z.string().email("Invalid email"),
+      context_type: z.string().min(1, "Context type is required"),
+      context_code: z
+        .string()
+        .min(1, "Context code is required, example: NIK, NISN, NUPTK"),
+      position: z.string().optional(),
+      password: isEdit
+        ? z.string().optional()
+        : z.string().min(6, "Password must be at least 6 characters"),
+      repassword: isEdit
+        ? z.string().optional()
+        : z.string().min(6, "Confirm Password must be at least 6 characters"),
+      role: z.string().optional(),
+      status: z.string().optional(),
+      file: z.any().optional(),
+    })
+    .refine(
+      (data) =>
+        isEdit
+          ? !data.password || data.password === data.repassword
+          : data.password === data.repassword,
+      {
+        message: "Passwords do not match",
+        path: ["repassword"],
+      }
+    );
 
 export interface Props {
   id?: string;
@@ -58,33 +72,48 @@ export interface Props {
   breadcrumb?: PageBreadcrumb[];
 }
 
-export default function PageForm({ id, defaultValues, redirect, isDetail, breadcrumb }: Props) {
+export default function PageForm({
+  id,
+  defaultValues,
+  redirect,
+  isDetail,
+  breadcrumb,
+}: Props) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
+  const [roleOptions, setRoleOptions] = useState([]);
+  const [previewAvatar, setPreviewAvatar] = useState("");
 
-
-  const token = Cookies.get("token");
-
-  const [roleOptions, setRoleOptions] = useState<{ label: string; value: string }[]>([]);
+  const token = JSON.parse(localStorage.getItem("user_data") ?? "")?.token;
 
   const schema = getFormSchema(!!id);
   const form = useForm<z.infer<typeof schema>>({
     resolver: zodResolver(schema),
-    defaultValues: { name: "", email: "", password: "", repassword: "", role: "" },
+    defaultValues: {
+      name: "",
+      email: "",
+      context_type: "",
+      context_code: "",
+      position: "",
+      password: "",
+      repassword: "",
+      role: "",
+      status: "active",
+      file: undefined,
+    },
     mode: "onChange",
   });
 
-  // --- 1. FETCH ROLES & AUTO-DETECT TENANT ---
   const fetchRoles = async () => {
+    const userData = JSON.parse(localStorage.getItem("user_data") ?? "");
     try {
       const url = new URL(`${API_BASE_URL}/roles`, window.location.origin);
-      // Kita tidak kirim filter tenantID di sini agar fetch role berhasil dulu
 
       const res = await fetch(url.toString(), {
         method: "GET",
         headers: {
           "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`
+          Authorization: `Bearer ${userData.token}`,
         },
       });
 
@@ -97,29 +126,19 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
         rolesArray = responseJson;
       } else if (responseJson.data && Array.isArray(responseJson.data)) {
         rolesArray = responseJson.data;
-      } else if (responseJson.data?.data && Array.isArray(responseJson.data.data)) {
+      } else if (
+        responseJson.data?.data &&
+        Array.isArray(responseJson.data.data)
+      ) {
         rolesArray = responseJson.data.data;
-      } else if (responseJson.data?.results && Array.isArray(responseJson.data.results)) {
+      } else if (
+        responseJson.data?.results &&
+        Array.isArray(responseJson.data.results)
+      ) {
         rolesArray = responseJson.data.results;
       }
 
-
-      if (rolesArray.length > 0) {
-
-        const sampleRole = rolesArray[0];
-        console.log("Sample Role Data:", sampleRole);
-
-
-        const detectedTenantID = sampleRole.tenant_id || sampleRole.tenant?.id || sampleRole.school_id || sampleRole.institution_id;
-
-        if (detectedTenantID) {
-          console.log("✅ Auto-Detected Tenant ID:", detectedTenantID);
-          Cookies.set("tenant", detectedTenantID);
-        }
-      }
-      // -----------------------------------------------
-
-      const options = rolesArray.map((role: any) => ({
+      const options: any = rolesArray.map((role: any) => ({
         label: role.name,
         value: role.id,
       }));
@@ -134,12 +153,12 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
     setLoading(true);
     try {
       const { repassword, role, ...cleanData } = data;
-      const endpoint = id ? `/users/${id}` : `/users`;
-      const url = `${API_BASE_URL}${endpoint}`;
 
-      const institutionId = JSON.parse(localStorage.getItem('user_data') ?? '').institution.id ?? '';
+      const url = id ? `/api/users/${id}` : `/api/users`;
 
-      console.log("Sending Data:", { ...cleanData, role_id: role });
+      const institutionId =
+        JSON.parse(localStorage.getItem("user_data") ?? "").institution?.id ??
+        "";
 
       const formData = new FormData();
       Object.entries(cleanData).forEach(([key, value]) => {
@@ -147,72 +166,37 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
           formData.append(key, value as any);
         }
       });
-      formData.append("institution_id", institutionId);
-      formData.append("role_id", role ?? '');
+
+      if (data.file) {
+        formData.append("file", data.file);
+      }
+
+      if (institutionId) {
+        formData.append("institution_id", institutionId);
+      }
+
+      formData.append("role_id", role ?? "");
 
       const res = await fetch(url, {
         method: id ? "PUT" : "POST",
         body: formData,
         headers: {
-          "Authorization": `Bearer ${token}`
+          Authorization: `Bearer ${token}`,
         },
       });
 
-      if (!res.ok) {
-        const errorRes = await res.json().catch(() => ({}));
-        throw new Error(errorRes.message || "Gagal menyimpan data");
-      }
+      if (!res.ok) throw new Error(`Failed to save ${title.toLowerCase()}`);
 
       const { message } = await res.json();
-      toast.success(message || "Berhasil");
+      toast.success(message);
       router.replace(redirect ?? pageRoute.list);
-      router.refresh();
     } catch (err: any) {
-      toast.error("Gagal!", { description: err.message });
+      const method = id ? "Edit" : "Create";
+      toast.error(`${method} unsuccessful!`, { description: err.message });
     } finally {
       setLoading(false);
     }
   };
-
-  // const onSubmit = async (data: z.infer<typeof schema>) => {
-  //   setLoading(true);
-  //   try {
-  //     const userData: any = localStorage.getItem("user_data");
-  //     const userJson = JSON.parse(userData);
-  //     const { repassword, role, ...cleanData } = data;
-
-  //     const token = userJson.token;
-
-  //     const formData = new FormData();
-  //     formData.append("context_code", "Test");
-  //     formData.append("context_type", "teacher");
-  //     formData.append("email", cleanData.email);
-  //     formData.append("institution_id", userJson.institution.id);
-  //     formData.append("name", cleanData.name);
-  //     formData.append("password", cleanData.password ?? '');
-  //     formData.append("role_id", role ?? '');
-  //     formData.append("status", 'active');
-
-  //     await fetch("http://localhost:4000/api/users", {
-  //       method: "POST",
-  //       headers: {
-  //         "Authorization": token // <= sama seperti Swagger
-  //       },
-  //       body: formData,
-  //     });
-
-  //     // if (!res.ok) throw new Error(`Failed to save ${title.toLowerCase()}`);
-
-  //     // const { message } = await res.json();
-  //     // toast.success(message);
-  //     // router.replace(redirect ?? apiPath);
-  //   } catch (err: any) {
-  //     const method = id ? "Edit" : "Create";
-  //     toast.error(`${method} unsuccessful!`, { description: err.message });
-  //   } finally {
-  //     setLoading(false);
-  //   }
-  // };
 
   const customStylesAsynSelect = {
     control: (base: any, state: any) => ({
@@ -236,12 +220,18 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
   useEffect(() => {
     if (defaultValues && roleOptions.length > 0) {
       const roleId = defaultValues.role_id || defaultValues.role?.id || "";
+      setPreviewAvatar(defaultValues.avatar_ur ?? "");
       form.reset({
         name: defaultValues.name || "",
         email: defaultValues.email || "",
+        context_type: defaultValues.context_type || "",
+        context_code: defaultValues.context_code || "",
+        status: defaultValues.status || "active",
+        position: defaultValues.position || "",
         password: "",
         repassword: "",
         role: roleId,
+        file: undefined,
       });
     }
   }, [defaultValues, roleOptions, form]);
@@ -259,9 +249,13 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
                   {breadcrumb.map((item, index) => (
                     <div key={index} className="flex items-center">
                       <BreadcrumbItem className="hidden md:block">
-                        <BreadcrumbLink href={item.href}>{item.name}</BreadcrumbLink>
+                        <BreadcrumbLink href={item.href}>
+                          {item.name}
+                        </BreadcrumbLink>
                       </BreadcrumbItem>
-                      {index + 1 !== breadcrumb.length && <BreadcrumbSeparator className="hidden md:block ml-1" />}
+                      {index + 1 !== breadcrumb.length && (
+                        <BreadcrumbSeparator className="hidden md:block ml-1" />
+                      )}
                     </div>
                   ))}
                 </BreadcrumbList>
@@ -275,10 +269,16 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
         <div className="max-w-3xl mx-auto space-y-6">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">
-              {id ? (isDetail ? `Detail ${title}` : `Edit ${title}`) : `Create ${title}`}
+              {id
+                ? isDetail
+                  ? `Detail ${title}`
+                  : `Edit ${title}`
+                : `Create ${title}`}
             </h1>
             <p className="text-sm text-muted-foreground">
-              {isDetail ? "" : `Complete the ${title.toLowerCase()} data below.`}
+              {isDetail
+                ? ""
+                : `Complete the ${title.toLowerCase()} data below.`}
             </p>
           </div>
 
@@ -291,7 +291,11 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
                   <FormItem>
                     <FormLabel>Nama</FormLabel>
                     <FormControl>
-                      <Input disabled={isDetail} placeholder="Enter nama" {...field} />
+                      <Input
+                        disabled={isDetail}
+                        placeholder="Enter nama"
+                        {...field}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -305,7 +309,74 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
                   <FormItem>
                     <FormLabel>Email</FormLabel>
                     <FormControl>
-                      <Input type="email" disabled={isDetail || !!id} placeholder="Enter email" {...field} />
+                      <Input
+                        type="email"
+                        disabled={isDetail || !!id}
+                        placeholder="Enter email"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="context_type"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Context Type (Identity Entity)</FormLabel>
+                    <FormControl>
+                      <select
+                        className="border rounded-md px-3 py-2 w-full"
+                        disabled={isDetail}
+                        value={field.value}
+                        onChange={(e) => field.onChange(e.target.value)}
+                      >
+                        <option value="teacher">Teacher</option>
+                        <option value="student">Student</option>
+                        <option value="admin">Admin</option>
+                        <option value="staff">Staff</option>
+                      </select>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="context_code"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>
+                      Context Code (Type of Identity: NIK, NISN, NUPTK)
+                    </FormLabel>
+                    <FormControl>
+                      <Input
+                        disabled={isDetail}
+                        placeholder="Enter context code"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="position"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Position</FormLabel>
+                    <FormControl>
+                      <Input
+                        disabled={isDetail}
+                        placeholder="Enter position"
+                        {...field}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -323,11 +394,40 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
                         styles={customStylesAsynSelect}
                         isDisabled={isDetail}
                         defaultOptions={roleOptions}
-                        value={roleOptions.find((op) => op.value === field.value) || null}
-                        onChange={(option: SingleValue<{ label: string; value: string }>) => field.onChange(option?.value)}
+                        value={
+                          roleOptions.find(
+                            (op: any) => op.value === field.value
+                          ) || null
+                        }
+                        onChange={(
+                          option: SingleValue<{ label: string; value: string }>
+                        ) => field.onChange(option?.value)}
                         placeholder="Pilih Role"
                         isClearable
                       />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="status"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Status</FormLabel>
+                    <FormControl>
+                      <select
+                        className="border rounded-md px-3 py-2 w-full"
+                        disabled={isDetail}
+                        value={field.value || "active"}
+                        onChange={(e) => field.onChange(e.target.value)}
+                      >
+                        <option value="active">Active</option>
+                        <option value="inactive">Inactive</option>
+                        <option value="graduated">Graduated</option>
+                      </select>
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -341,9 +441,15 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
                     name="password"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Password {id && "(Leave blank to keep current)"}</FormLabel>
+                        <FormLabel>
+                          Password {id && "(Leave blank to keep current)"}
+                        </FormLabel>
                         <FormControl>
-                          <Input type="password" placeholder="Enter password" {...field} />
+                          <Input
+                            type="password"
+                            placeholder="Enter password"
+                            {...field}
+                          />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -356,19 +462,68 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
                       <FormItem>
                         <FormLabel>Confirm Password</FormLabel>
                         <FormControl>
-                          <Input type="password" placeholder="Repeat your password" {...field} />
+                          <Input
+                            type="password"
+                            placeholder="Repeat your password"
+                            {...field}
+                          />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
                     )}
                   />
+
+                  <FormField
+                    control={form.control}
+                    name="file"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Avatar (optional)</FormLabel>
+                        <FormControl>
+                          <Input
+                            type="file"
+                            accept="image/*"
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              field.onChange(file);
+                              if (file) {
+                                setPreviewAvatar(URL.createObjectURL(file));
+                              }
+                            }}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  {previewAvatar && (
+                    <img
+                      src={previewAvatar}
+                      className="h-80 w-80 rounded-md object-cover border mb-2"
+                    />
+                  )}
                 </>
               )}
 
               <div className="flex justify-end gap-3 mt-10">
-                <Button type="button" variant="outline" onClick={() => router.push(redirect ?? pageRoute.list)}>Back</Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => router.push(redirect ?? pageRoute.list)}
+                >
+                  Back
+                </Button>
                 <Button type="submit" disabled={loading} hidden={isDetail}>
-                  {loading ? <><Loader2Icon className="animate-spin mr-2 h-4 w-4" /> Loading...</> : id ? "Edit" : "Save"}
+                  {loading ? (
+                    <>
+                      <Loader2Icon className="animate-spin mr-2 h-4 w-4" />{" "}
+                      Loading...
+                    </>
+                  ) : id ? (
+                    "Edit"
+                  ) : (
+                    "Save"
+                  )}
                 </Button>
               </div>
             </form>

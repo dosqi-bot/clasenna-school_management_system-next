@@ -2,7 +2,7 @@ import { FilterField } from "@/components/dynamic-filter";
 import { DefaultColumnFormat } from "@/components/dynamic-table";
 
 export const title = "Learning Group Members";
-export const apiPath = "learning_group_members";
+export const apiPath = "learning-group-members";
 
 export const breadcrumb = [{ name: "Learning Group Members", href: apiPath }];
 

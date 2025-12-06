@@ -1,10 +1,10 @@
 import { FilterField } from "@/components/dynamic-filter";
 import { DefaultColumnFormat } from "@/components/dynamic-table";
 
-export const title = "Attendance Logs";
-export const apiPath = "attendances";
+export const title = "Learning Group";
+export const apiPath = "learning-groups";
 
-export const breadcrumb = [{ name: "Attendance Logs", href: apiPath }];
+export const breadcrumb = [{ name: "Learning Group", href: apiPath }];
 
 export const pageRoute = {
   list: `/admin/${apiPath}`,
@@ -15,15 +15,22 @@ export const pageRoute = {
 
 export const columnFormats: DefaultColumnFormat[] = [
   {
-    key: "scanned_at",
-    title: "Scanned At",
+    key: "name",
+    title: "Name",
     type: "text",
     sortable: true,
     textClassName: "mx-3 text-left",
   },
   {
-    key: "status",
-    title: "Status",
+    key: "code",
+    title: "Code",
+    type: "text",
+    sortable: true,
+    textClassName: "mx-3 text-left",
+  },
+  {
+    key: "type",
+    title: "Type",
     type: "text",
     sortable: true,
     textClassName: "mx-3 text-left",
@@ -36,36 +43,50 @@ export const columnFormats: DefaultColumnFormat[] = [
     textClassName: "text-left",
   },
   {
-    key: "location_lat",
-    title: "Location At",
+    key: "level",
+    title: "Level",
     type: "date",
     sortable: true,
     textClassName: "mx-3 text-left",
   },
   {
-    key: "location_long",
-    title: "Location Long",
-    type: "date",
-    sortable: true,
-    textClassName: "mx-3 text-left",
-  },
-  {
-    key: "distance_from_tenant",
-    title: "Distance From Tenant",
+    key: "major",
+    title: "Major",
     type: "text",
     sortable: true,
     textClassName: "mx-3 text-left",
   },
   {
-    key: "barcode_id",
-    title: "Barcode Id",
+    key: "departement",
+    title: "Department",
     type: "text",
     sortable: true,
     textClassName: "mx-3 text-left",
   },
   {
-    key: "user_id",
-    title: "User Id",
+    key: "academic_year",
+    title: "Academic Year",
+    type: "text",
+    sortable: true,
+    textClassName: "mx-3 text-left",
+  },
+  {
+    key: "is_active",
+    title: "Is Active",
+    type: "text",
+    sortable: true,
+    textClassName: "mx-3 text-left",
+  },
+  {
+    key: "deleted",
+    title: "Deleted",
+    type: "text",
+    sortable: true,
+    textClassName: "mx-3 text-left",
+  },
+  {
+    key: "institution_id",
+    title: "Institution Id",
     type: "text",
     sortable: true,
     textClassName: "mx-3 text-left",

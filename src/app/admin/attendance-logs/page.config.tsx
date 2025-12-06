@@ -1,10 +1,10 @@
 import { FilterField } from "@/components/dynamic-filter";
 import { DefaultColumnFormat } from "@/components/dynamic-table";
 
-export const title = "Quizes Management";
-export const apiPath = "quizes";
+export const title = "Attendance Logs";
+export const apiPath = "attendance-logs";
 
-export const breadcrumb = [{ name: "Quizes Management", href: apiPath }];
+export const breadcrumb = [{ name: "Attendance Logs", href: apiPath }];
 
 export const pageRoute = {
   list: `/admin/${apiPath}`,
@@ -15,43 +15,57 @@ export const pageRoute = {
 
 export const columnFormats: DefaultColumnFormat[] = [
   {
-    key: "title",
-    title: "Title",
+    key: "scanned_at",
+    title: "Scanned At",
     type: "text",
     sortable: true,
     textClassName: "mx-3 text-left",
   },
   {
-    key: "description",
-    title: "Description",
+    key: "status",
+    title: "Status",
     type: "text",
     sortable: true,
     textClassName: "mx-3 text-left",
   },
   {
-    key: "start_time",
-    title: "Start Time",
+    key: "expires_at",
+    title: "Expires At",
+    type: "date",
+    sortable: false,
+    textClassName: "text-left",
+  },
+  {
+    key: "location_lat",
+    title: "Location At",
     type: "date",
     sortable: true,
     textClassName: "mx-3 text-left",
   },
   {
-    key: "end_time",
-    title: "End Time",
+    key: "location_long",
+    title: "Location Long",
     type: "date",
     sortable: true,
     textClassName: "mx-3 text-left",
   },
   {
-    key: "duration_minutes",
-    title: "Duration Minutes",
+    key: "distance_from_tenant",
+    title: "Distance From Tenant",
     type: "text",
     sortable: true,
     textClassName: "mx-3 text-left",
   },
   {
-    key: "require_near_school",
-    title: "Require Near School",
+    key: "barcode_id",
+    title: "Barcode Id",
+    type: "text",
+    sortable: true,
+    textClassName: "mx-3 text-left",
+  },
+  {
+    key: "user_id",
+    title: "User Id",
     type: "text",
     sortable: true,
     textClassName: "mx-3 text-left",
@@ -66,34 +80,6 @@ export const columnFormats: DefaultColumnFormat[] = [
   {
     key: "update_at",
     title: "Update At",
-    type: "date",
-    sortable: true,
-    textClassName: "mx-3 text-left",
-  },
-   {
-    key: "quiz_questions",
-    title: "Quiz Questions",
-    type: "text",
-    sortable: true,
-    textClassName: "mx-3 text-left",
-  },
-  {
-    key: "max_cheating_warnings",
-    title: "Max Cheatings Warnings",
-    type: "date",
-    sortable: true,
-    textClassName: "mx-3 text-left",
-  },
-  {
-    key: "cheating_penalty_minutes",
-    title: "Cheating Penalty Minutes",
-    type: "date",
-    sortable: true,
-    textClassName: "mx-3 text-left",
-  },
-  {
-    key: "type",
-    title: "Type",
     type: "date",
     sortable: true,
     textClassName: "mx-3 text-left",

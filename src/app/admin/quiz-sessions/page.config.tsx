@@ -1,10 +1,10 @@
 import { FilterField } from "@/components/dynamic-filter";
 import { DefaultColumnFormat } from "@/components/dynamic-table";
 
-export const title = "Learning Group";
-export const apiPath = "learning_groups";
+export const title = "Quiz Sessions";
+export const apiPath = "quiz-sessions";
 
-export const breadcrumb = [{ name: "Learning Group", href: apiPath }];
+export const breadcrumb = [{ name: "Quiz Sessions", href: apiPath }];
 
 export const pageRoute = {
   list: `/admin/${apiPath}`,
@@ -15,78 +15,57 @@ export const pageRoute = {
 
 export const columnFormats: DefaultColumnFormat[] = [
   {
-    key: "name",
-    title: "Name",
-    type: "text",
-    sortable: true,
-    textClassName: "mx-3 text-left",
-  },
-  {
-    key: "code",
-    title: "Code",
-    type: "text",
-    sortable: true,
-    textClassName: "mx-3 text-left",
-  },
-  {
-    key: "type",
-    title: "Type",
-    type: "text",
-    sortable: true,
-    textClassName: "mx-3 text-left",
-  },
-  {
-    key: "expires_at",
-    title: "Expires At",
-    type: "date",
-    sortable: false,
-    textClassName: "text-left",
-  },
-  {
-    key: "level",
-    title: "Level",
+    key: "start_time",
+    title: "Start Time",
     type: "date",
     sortable: true,
     textClassName: "mx-3 text-left",
   },
   {
-    key: "major",
-    title: "Major",
+    key: "end_time",
+    title: "End Time",
+    type: "date",
+    sortable: true,
+    textClassName: "mx-3 text-left",
+  },
+  {
+    key: "cheating_count",
+    title: "Cheating Count",
     type: "text",
     sortable: true,
     textClassName: "mx-3 text-left",
   },
   {
-    key: "departement",
-    title: "Department",
+    key: "cheating_logs",
+    title: "Cheating Logs",
     type: "text",
     sortable: true,
     textClassName: "mx-3 text-left",
   },
   {
-    key: "academic_year",
-    title: "Academic Year",
+    key: "status",
+    title: "Status",
     type: "text",
     sortable: true,
     textClassName: "mx-3 text-left",
   },
   {
-    key: "is_active",
-    title: "Is Active",
+    key: "answers",
+    title: "Answers",
     type: "text",
     sortable: true,
     textClassName: "mx-3 text-left",
   },
   {
-    key: "deleted",
-    title: "Deleted",
+    key: "score",
+    title: "Score",
     type: "text",
     sortable: true,
     textClassName: "mx-3 text-left",
   },
   {
-    key: "institution_id",
-    title: "Institution Id",
+    key: "device_info",
+    title: "Device Info",
     type: "text",
     sortable: true,
     textClassName: "mx-3 text-left",
@@ -94,14 +73,14 @@ export const columnFormats: DefaultColumnFormat[] = [
   {
     key: "created_at",
     title: "Created At",
-    type: "date",
+    type: "text",
     sortable: true,
     textClassName: "mx-3 text-left",
   },
   {
     key: "update_at",
     title: "Update At",
-    type: "date",
+    type: "text",
     sortable: true,
     textClassName: "mx-3 text-left",
   },
