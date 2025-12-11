@@ -33,6 +33,35 @@ import { SingleValue } from "react-select";
 
 const API_BASE_URL = "/api";
 
+
+const getSafeToken = () => {
+  if (typeof window === "undefined") return "";
+  try {
+    const raw = localStorage.getItem("user_data");
+    if (!raw) return "";
+    const data = JSON.parse(raw);
+
+    return data.token || data.access_token || data.data?.token || "";
+  } catch (e) {
+    console.error("Gagal baca token:", e);
+    return "";
+  }
+};
+
+const getInstitutionId = () => {
+  if (typeof window === "undefined") return "";
+  try {
+    const raw = localStorage.getItem("user_data");
+    if (!raw) return "";
+    const data = JSON.parse(raw);
+
+    return data.institution?.id || data.user?.institution?.id || "";
+  } catch (e) {
+    return "";
+  }
+};
+// -------------------------------------------------------
+
 const getFormSchema = (isEdit: boolean) =>
   z
     .object({
@@ -84,7 +113,7 @@ export default function PageForm({
   const [roleOptions, setRoleOptions] = useState([]);
   const [previewAvatar, setPreviewAvatar] = useState("");
 
-  const token = JSON.parse(localStorage.getItem("user_data") ?? "")?.token;
+
 
   const schema = getFormSchema(!!id);
   const form = useForm<z.infer<typeof schema>>({
@@ -105,7 +134,10 @@ export default function PageForm({
   });
 
   const fetchRoles = async () => {
-    const userData = JSON.parse(localStorage.getItem("user_data") ?? "");
+    // Gunakan getSafeToken agar aman
+    const token = getSafeToken();
+    if (!token) return;
+
     try {
       const url = new URL(`${API_BASE_URL}/roles`, window.location.origin);
 
@@ -113,7 +145,7 @@ export default function PageForm({
         method: "GET",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${userData.token}`,
+          Authorization: `Bearer ${token}`,
         },
       });
 
@@ -152,29 +184,33 @@ export default function PageForm({
   const onSubmit = async (data: z.infer<typeof schema>) => {
     setLoading(true);
     try {
+      const token = getSafeToken();
+      if (!token) {
+        throw new Error("Sesi habis. Silakan login ulang.");
+      }
+
+
       const { repassword, role, ...cleanData } = data;
 
       const url = id ? `/api/users/${id}` : `/api/users`;
 
-      const institutionId =
-        JSON.parse(localStorage.getItem("user_data") ?? "").institution?.id ??
-        "";
+      const institutionId = getInstitutionId();
 
       const formData = new FormData();
+
       Object.entries(cleanData).forEach(([key, value]) => {
+
+        if (key === "password" && (value === "" || value === undefined)) {
+          return;
+        }
+
         if (value !== undefined && value !== null) {
           formData.append(key, value as any);
         }
       });
 
-      if (data.file) {
-        formData.append("file", data.file);
-      }
-
-      if (institutionId) {
-        formData.append("institution_id", institutionId);
-      }
-
+      if (data.file) formData.append("file", data.file);
+      if (institutionId) formData.append("institution_id", institutionId);
       formData.append("role_id", role ?? "");
 
       const res = await fetch(url, {
@@ -185,14 +221,17 @@ export default function PageForm({
         },
       });
 
-      if (!res.ok) throw new Error(`Failed to save ${title.toLowerCase()}`);
+      const json = await res.json();
 
-      const { message } = await res.json();
-      toast.success(message);
+      if (!res.ok) {
+        throw new Error(json.message || json.error || `Gagal menyimpan data (Error ${res.status})`);
+      }
+
+      toast.success(json.message || "Berhasil disimpan!");
       router.replace(redirect ?? pageRoute.list);
     } catch (err: any) {
-      const method = id ? "Edit" : "Create";
-      toast.error(`${method} unsuccessful!`, { description: err.message });
+      console.error(err);
+      toast.error("Gagal Menyimpan", { description: err.message });
     } finally {
       setLoading(false);
     }
@@ -447,6 +486,7 @@ export default function PageForm({
                         <FormControl>
                           <Input
                             type="password"
+                            autoComplete="new-password"
                             placeholder="Enter password"
                             {...field}
                           />
@@ -464,6 +504,7 @@ export default function PageForm({
                         <FormControl>
                           <Input
                             type="password"
+                            autoComplete="new-password"
                             placeholder="Repeat your password"
                             {...field}
                           />

@@ -19,9 +19,18 @@ export default function EditFormPage() {
 
   const fetchDataByID = async (id: any) => {
     try {
-      const res = await fetch(`${apiPath}/api/${id}`, {
+
+      const userRaw = localStorage.getItem("user_data") || "{}";
+      const userData = JSON.parse(userRaw);
+      const token = userData.token || userData.access_token || "";
+
+
+      const res = await fetch(`${apiPath}/${id}`, {
         method: "GET",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`
+        },
         credentials: "include",
       });
 
@@ -47,9 +56,7 @@ export default function EditFormPage() {
 
   useEffect(() => {
     const userRaw = localStorage.getItem("user_data") || "{}";
-    // const tenantRaw = localStorage.getItem("tenant_data") || "[]";
     const userData = JSON.parse(userRaw);
-    // const tenantData = JSON.parse(tenantRaw);
     const sidebarData = getSidebar(apiPath, userData);
 
     setSidebar(sidebarData);
@@ -59,7 +66,6 @@ export default function EditFormPage() {
     }
   }, []);
 
-  // ⛔ Hindari render sebelum sidebar siap
   if (!sidebar) return null;
 
   return (
