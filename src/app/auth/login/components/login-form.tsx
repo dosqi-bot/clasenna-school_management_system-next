@@ -34,89 +34,76 @@ export function LoginForm({
 }: LoginFormProps) {
   const [rememberMe, setRememberMe] = useState(false);
 
-  
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    
     const form = e.currentTarget;
     const data = new FormData(form);
     data.set("remember_me", String(rememberMe));
-    (form as any).remember_me_value = rememberMe; 
+    (form as any).remember_me_value = rememberMe;
 
     if (onSubmit) onSubmit(e);
   };
 
   return (
-    <div className={cn("flex flex-col gap-6", className)} {...props}>
-      <Card>
-        <CardHeader>
-          <CardTitle>Login to your account</CardTitle>
-          <CardDescription>
-            Enter your email below to login to your account
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit}>
-            <div className="flex flex-col gap-6">
-              <div className="grid gap-3">
-                <Label htmlFor="email">Email</Label>
-                <Input
-                  id="email"
-                  name="email"
-                  type="email"
-                  placeholder="m@example.com"
-                  required
-                />
-              </div>
-              <div className="grid gap-3">
-                <div className="flex items-center">
-                  <Label htmlFor="password">Password</Label>
-                  <a
-                    href={forgotPasswordPath}
-                    className="ml-auto inline-block text-sm underline-offset-4 hover:underline"
-                  >
-                    Forgot your password?
-                  </a>
-                </div>
-                <Input id="password" name="password" type="password" required />
-              </div>
-              <div className="flex items-center space-x-2">
-                <Checkbox
-                  id="remember_me"
-                  checked={rememberMe}
-                  onCheckedChange={(checked) => setRememberMe(!!checked)}
-                />
-                <Label
-                  htmlFor="remember_me"
-                  className="text-sm text-muted-foreground"
-                >
-                  Remember me
-                </Label>
-              </div>
+    <div
+      className={cn("flex flex-col gap-6 w-full p-10", className)}
+      {...props}
+    >
+      <img src="/Clasenna.png" alt="" className="w-28" />
+      <div className="mt-10 grid gap-2">
+        <h2 className="text-3xl font-bold leading-tight tracking-tighter text-white">
+          Haloo, Admin.
+        </h2>
+        <p className="text-xl font-thin text-muted-foreground text-white">
+          Masuk ke CRM Institusi Clasenna untuk mulai mengelola sumber daya
+          sekolah.
+        </p>
+      </div>
+      <form onSubmit={handleSubmit}>
+        <div className="flex flex-col gap-4">
+          <Input
+            id="email"
+            name="email"
+            type="email"
+            placeholder="Masukkan email.."
+            required
+            className="h-10 bg-white/5 text-white border-none"
+          />
+          <Input
+            id="password"
+            name="password"
+            type="password"
+            placeholder="Masukkan Password.."
+            required
+            className="h-10 bg-white/5 text-white border-none"
+          />
 
-              <div className="flex flex-col gap-3">
-                <Button type="submit" className="w-full" disabled={loading}>
-                  {loading ? (
-                    <>
-                      <Loader2Icon className="mr-2 h-4 w-4 animate-spin" />
-                      Please wait...
-                    </>
-                  ) : (
-                    "Login"
-                  )}
-                </Button>
-              </div>
-            </div>
-            <div className="mt-4 text-center text-sm">
-              Don&apos;t have an account?{" "}
-              <a href={registerPath} className="underline underline-offset-4">
-                Register
-              </a>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
+          <Button
+            type="submit"
+            className="w-full h-10 bg-gradient-to-r from-blue-900 to-purple-800"
+            disabled={loading}
+          >
+            {loading ? (
+              <>
+                <Loader2Icon className="mr-2 h-4 w-4 animate-spin" />
+                Please wait...
+              </>
+            ) : (
+              "Login"
+            )}
+          </Button>
+        </div>
+        <div className="mt-4 text-center text-sm text-white">
+          Lupa password?{" "}
+          <a href={registerPath} className="font-bold">
+            Klik disini
+          </a>
+        </div>
+      </form>
+      <div className="text-center text-white text-sm font-thin">
+        v1.0.0 @tetrabit
+      </div>
     </div>
   );
 }

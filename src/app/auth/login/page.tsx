@@ -44,7 +44,6 @@ export default function Page() {
       toast.success("Login Berhasil!");
       router.push("/admin/users");
       router.refresh();
-
     } catch (err: any) {
       console.error("Login Error:", err);
       toast.error("Login Gagal!", { description: err.message });
@@ -54,9 +53,19 @@ export default function Page() {
   };
 
   return (
-    <div className="flex min-h-svh w-full items-center justify-center p-6 md:p-10">
-      <div className="w-full max-w-sm">
-        <LoginForm onSubmit={handleSubmit} loading={loading} />
+    <div className="relative w-full min-h-screen overflow-hidden bg-gradient-to-b from-purple-950 to-black">
+      <div className="hidden md:flex absolute inset-0 items-center justify-start px-8">
+        <img
+          src="/bgText.png"
+          alt="Background Text"
+          className="w-[900px] max-w-full object-contain"
+        />
+      </div>
+
+      <div className="relative z-10 flex min-h-screen justify-end">
+        <div className="w-150 h-screen bg-gradient-to-b from-purple-950 to-black flex items-center px-12 shadow-2xl">
+          <LoginForm onSubmit={handleSubmit} loading={loading} />
+        </div>
       </div>
     </div>
   );
