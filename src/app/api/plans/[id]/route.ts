@@ -5,16 +5,9 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
     const authHeader = req.headers.get("Authorization");
     const baseUrl = process.env.NEXT_PUBLIC_API_URL;
 
-    // Proxy ke Backend
     const res = await fetch(`${baseUrl}/plans/${params.id}`, {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: authHeader || "",
-      },
-      cache: "no-store",
+      headers: { "Authorization": authHeader || "" }
     });
-
     const json = await res.json();
     return NextResponse.json(json, { status: res.status });
   } catch (err: any) {
@@ -30,13 +23,9 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
 
     const res = await fetch(`${baseUrl}/plans/${params.id}`, {
       method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: authHeader || "",
-      },
-      body: JSON.stringify(body),
+      headers: { "Content-Type": "application/json", "Authorization": authHeader || "" },
+      body: JSON.stringify(body)
     });
-
     const json = await res.json();
     return NextResponse.json(json, { status: res.status });
   } catch (err: any) {
@@ -51,15 +40,10 @@ export async function DELETE(req: Request, { params }: { params: { id: string } 
 
     const res = await fetch(`${baseUrl}/plans/${params.id}`, {
       method: "DELETE",
-      headers: {
-        Authorization: authHeader || "",
-      },
+      headers: { "Authorization": authHeader || "" }
     });
 
-    if (res.status === 204) {
-      return NextResponse.json({ message: "Deleted successfully" });
-    }
-
+    if (res.status === 204) return NextResponse.json({ message: "Deleted" });
     const json = await res.json();
     return NextResponse.json(json, { status: res.status });
   } catch (err: any) {

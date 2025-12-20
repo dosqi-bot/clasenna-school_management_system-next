@@ -2,28 +2,38 @@ import { FilterField } from "@/components/dynamic-filter";
 import { DefaultColumnFormat } from "@/components/dynamic-table";
 
 export const title = "Plan Management";
-export const apiPath = "plans";
+export const apiPath = "/api/plans"; // API Next.js Local
+const uiPath = "/admin/plans";      // URL Browser
 
-export const breadcrumb = [{ name: "Plan Management", href: apiPath }];
+export const breadcrumb = [{ name: "Plan Management", href: uiPath }];
 
 export const pageRoute = {
-  list: `/admin/${apiPath}`,
-  add: `/admin/${apiPath}/add`,
-  edit: (id: string) => `/admin/${apiPath}/${id}/edit`,
-  details: (id: string) => `/admin/${apiPath}/${id}`,
+  list: uiPath,
+  add: `${uiPath}/add`,
+  edit: (id: string) => `${uiPath}/${id}/edit`,
+  details: (id: string) => `${uiPath}/${id}`,
 };
 
 export const columnFormats: DefaultColumnFormat[] = [
   {
-    key: "duration_in_days",
-    title: "Duration In Days",
-    type: "date",
+    key: "name",
+    title: "Plan Name",
+    type: "text",
     sortable: true,
-    textClassName: "mx-3 text-left",
+    textClassName: "mx-3 text-left font-medium",
   },
   {
     key: "price",
     title: "Price",
+    type: "number", // Nanti akan diformat angka
+    sortable: true,
+    textClassName: "mx-3 text-left",
+    formatter: (value) =>
+      new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR" }).format(value),
+  },
+  {
+    key: "duration_in_days",
+    title: "Duration (Days)",
     type: "text",
     sortable: true,
     textClassName: "mx-3 text-left",
@@ -31,61 +41,17 @@ export const columnFormats: DefaultColumnFormat[] = [
   {
     key: "description",
     title: "Description",
-    type: "date",
+    type: "text",
     sortable: false,
-    textClassName: "text-left",
-  },
-  {
-    key: "features",
-    title: "Features",
-    type: "date",
-    sortable: true,
-    textClassName: "mx-3 text-left",
-  },
-  {
-    key: "created_at",
-    title: "Created At",
-    type: "date",
-    sortable: true,
-    textClassName: "mx-3 text-left",
-  },
-  {
-    key: "update_at",
-    title: "Update At",
-    type: "date",
-    sortable: true,
-    textClassName: "mx-3 text-left",
+    textClassName: "mx-3 text-left truncate max-w-xs", // Truncate biar tidak kepanjangan
   },
 ];
 
 export const filterFields: FilterField[] = [
   {
-    key: "users.name.ilike",
-    label: "Name",
+    key: "name.ilike",
+    label: "Plan Name",
     type: "text",
-    placeholder: "Search by name",
-  },
-  {
-    key: "email.ilike",
-    label: "Email",
-    type: "text",
-    placeholder: "Search by email",
-  },
-  {
-    key: "roles.name.ilike",
-    label: "Role Name",
-    type: "text",
-    placeholder: "Search by role",
-  },
-  {
-    key: "tenants.name.ilike",
-    label: "Tenant Name",
-    type: "text",
-    placeholder: "Search by tenant",
-  },
-  {
-    key: "created_at",
-    label: "Created At",
-    type: "date",
+    placeholder: "Search plan name",
   },
 ];

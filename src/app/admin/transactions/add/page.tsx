@@ -1,5 +1,5 @@
 "use client";
-
+import { useEffect, useState } from "react";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import PageForm from "../components/page-form";
 import { AppSidebar } from "@/components/app-sidebar";
@@ -7,20 +7,22 @@ import { apiPath, breadcrumb, pageRoute, title } from "../page.config";
 import { getSidebar } from "../../page.config";
 
 export default function AddFormPage() {
-  const user = localStorage.getItem("user_data") || "{}";
-  //   const tenant = localStorage.getItem("tenant_data") || "[]";
-  const userData = JSON.parse(user);
-  //   const tenantData = JSON.parse(tenant);
-  const sidebar = getSidebar(apiPath, userData);
+  const [sidebar, setSidebar] = useState<any>(null);
+
+  useEffect(() => {
+    const userRaw = localStorage.getItem("user_data") || "{}";
+    const userData = JSON.parse(userRaw);
+    const sidebarData = getSidebar(apiPath, userData);
+    setSidebar(sidebarData);
+  }, []);
+
+  if (!sidebar) return null;
 
   return (
     <SidebarProvider>
       <AppSidebar sidebar={sidebar} />
       <PageForm
-        breadcrumb={[
-          ...breadcrumb,
-          { name: `Add ${title}`, href: pageRoute.add },
-        ]}
+        breadcrumb={[...breadcrumb, { name: `Add ${title}`, href: pageRoute.add }]}
       />
     </SidebarProvider>
   );
