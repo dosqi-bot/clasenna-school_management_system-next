@@ -3,8 +3,7 @@ import { DefaultColumnFormat } from "@/components/dynamic-table";
 
 export const title = "User Management";
 
-// 1. ALAMAT DATA (API / BACKEND)
-// Pakai awalan slash '/' agar browser membacanya dari root (localhost:4000/api/users)
+
 export const apiPath = "/api/users";
 
 // 2. ALAMAT TAMPILAN (UI / FRONTEND)

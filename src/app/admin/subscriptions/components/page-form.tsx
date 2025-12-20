@@ -27,34 +27,43 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { PageBreadcrumb } from "@/components/dynamic-page";
-import { apiPath, pageRoute, title } from "../page.config";
-import AsyncSelect from "react-select/async";
-import { SingleValue } from "react-select";
-import Cookies from "js-cookie";
+import { pageRoute, title, apiPath } from "../page.config";
 
-const getFormSchema = (isEdit: boolean) =>
-  z
-    .object({
-      name: z.string().min(1, "Name is required"),
-      email: z.string().email("Invalid email"),
-      password: isEdit
-        ? z.string().optional()
-        : z.string().min(6, "Password must be at least 6 characters"),
-      repassword: isEdit
-        ? z.string().optional()
-        : z.string().min(6, "Confirm Password must be at least 6 characters"),
-      role: z.string().min(1, "Role is required").optional(),
-    })
-    .refine(
-      (data) =>
-        isEdit
-          ? !data.password || data.password === data.repassword
-          : data.password === data.repassword,
-      {
-        message: "Passwords do not match",
-        path: ["repassword"],
-      }
-    );
+// 1. GANTI KE ASYNC SELECT
+import AsyncSelect from "react-select/async";
+
+// --- KONSTANTA URL ---
+const API_BASE_URL = "/api";
+
+// --- SCHEMA ---
+const formSchema = z.object({
+  institution_id: z.string().min(1, "Institution is required"),
+  plan_id: z.string().min(1, "Plan is required"),
+  start_date: z.string().min(1, "Start Date is required"),
+  end_date: z.string().min(1, "End Date is required"),
+  status: z.string().optional(),
+  is_renewal: z.boolean().optional(),
+});
+
+// --- STYLES REACT-SELECT ---
+const customStyles = {
+  control: (base: any, state: any) => ({
+    ...base,
+    backgroundColor: state.isDisabled ? "#f4f4f5" : "white",
+    borderColor: "#e4e4e7",
+    boxShadow: "none",
+    "&:hover": { borderColor: "#e4e4e7" },
+    ring: state.isFocused ? "2px solid #000" : "none",
+    borderRadius: "0.5rem",
+    minHeight: "2.5rem",
+    fontSize: "0.875rem",
+    paddingLeft: "0.2rem",
+    paddingRight: "0.2rem",
+  }),
+  menu: (base: any) => ({ ...base, zIndex: 9999 }),
+  placeholder: (base: any) => ({ ...base, color: "#71717a" }),
+  singleValue: (base: any) => ({ ...base, color: "#09090b" }),
+};
 
 export interface Props {
   id?: string;
@@ -73,136 +82,186 @@ export default function PageForm({
 }: Props) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
-  const tenantID = Cookies.get("tenant");
 
-  const schema = getFormSchema(!!id);
-  const form = useForm<z.infer<typeof schema>>({
-    resolver: zodResolver(schema),
-    defaultValues: defaultValues || {
-      name: "",
-      email: "",
-      password: "",
-      repassword: "",
-      role: "",
+  // 2. STATE UNTUK MENYIMPAN OBJECT PILIHAN TERPILIH (LABEL & VALUE)
+  // Ini penting agar saat Edit, nama Institusi/Plan muncul (bukan cuma ID)
+  const [selectedInst, setSelectedInst] = useState<any>(null);
+  const [selectedPlan, setSelectedPlan] = useState<any>(null);
+
+  const getSafeToken = () => {
+    if (typeof window === "undefined") return "";
+    try {
+      const raw = localStorage.getItem("user_data");
+      if (!raw) return "";
+      const data = JSON.parse(raw);
+      return data.token || data.access_token || data.data?.token || "";
+    } catch (e) {
+      return "";
+    }
+  };
+
+  const parseResponseData = (json: any): any[] => {
+    if (Array.isArray(json)) return json;
+    if (json.data && Array.isArray(json.data)) return json.data;
+    if (json.data?.data && Array.isArray(json.data.data)) return json.data.data;
+    return [];
+  };
+
+  const form = useForm({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      institution_id: "",
+      plan_id: "",
+      start_date: "",
+      end_date: "",
+      status: "active",
+      is_renewal: false,
     },
     mode: "onChange",
   });
 
-  const [roleOptions, setRoleOptions] = useState<
-    { label: string; value: string }[]
-  >([]);
+  // --- 3. FUNGSI LOAD OPTIONS (ASYNC) ---
 
-  const onSubmit = async (data: z.infer<typeof schema>) => {
+  // A. Load Institutions (Searchable)
+  const loadInstitutions = async (inputValue: string) => {
+    const token = getSafeToken();
+    if (!token) return [];
+
+    try {
+      const url = new URL(`${API_BASE_URL}/institutions`, window.location.origin);
+      // Limit 10, Search by name.ilike
+      url.searchParams.append("limit", "10");
+      url.searchParams.append("status", "active");
+      if (inputValue) {
+        url.searchParams.append("name.ilike", inputValue);
+      }
+
+      const res = await fetch(url.toString(), {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const json = await res.json();
+      const list = parseResponseData(json);
+
+      return list.map((item: any) => ({
+        label: item.name,
+        value: item.id,
+      }));
+    } catch (error) {
+      console.error(error);
+      return [];
+    }
+  };
+
+  // B. Load Plans (Searchable)
+  const loadPlans = async (inputValue: string) => {
+    const token = getSafeToken();
+    if (!token) return [];
+
+    try {
+      const url = new URL(`${API_BASE_URL}/plans`, window.location.origin);
+      // Limit 10, Search by name.ilike
+      url.searchParams.append("limit", "10");
+      if (inputValue) {
+        url.searchParams.append("name.ilike", inputValue);
+      }
+
+      const res = await fetch(url.toString(), {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const json = await res.json();
+      const list = parseResponseData(json);
+
+      return list.map((item: any) => ({
+        label: item.name,
+        value: item.id,
+      }));
+    } catch (error) {
+      console.error(error);
+      return [];
+    }
+  };
+
+  const onSubmit = async (data: z.infer<typeof formSchema>) => {
     setLoading(true);
     try {
-      const { repassword, role, ...cleanData } = data;
+      const token = getSafeToken();
+      if (!token) throw new Error("Sesi habis. Silakan login ulang.");
 
-      const res = await fetch(`${apiPath}/api${id ? `/${id}` : ""}`, {
+      const url = id ? `${apiPath}/${id}` : `${apiPath}`;
+
+      const payload = {
+        ...data,
+        start_date: new Date(data.start_date).toISOString(),
+        end_date: new Date(data.end_date).toISOString(),
+        is_renewal: Boolean(data.is_renewal),
+      };
+
+      const res = await fetch(url, {
         method: id ? "PUT" : "POST",
-        body: JSON.stringify({
-          ...cleanData,
-          tenant_id: tenantID,
-          role_id: role,
-        }),
+        body: JSON.stringify(payload),
         headers: {
           "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
         },
       });
 
-      if (!res.ok) throw new Error(`Failed to save ${title.toLowerCase()}`);
+      const json = await res.json();
 
-      const { message } = await res.json();
-      toast.success(message);
-      router.replace(redirect ?? apiPath);
+      if (!res.ok) {
+        throw new Error(json.message || json.error || `Error ${res.status}`);
+      }
+
+      toast.success(json.message || "Berhasil disimpan!");
+      router.replace(redirect ?? pageRoute.list);
     } catch (err: any) {
-      const method = id ? "Edit" : "Create";
-      toast.error(`${method} unsuccessful!`, { description: err.message });
+      toast.error("Gagal Menyimpan", { description: err.message });
     } finally {
       setLoading(false);
     }
   };
 
-  const fetchRoles = async () => {
-    try {
-      const res = await fetch(`/admin/roles/api?tenants.id=${tenantID}`, {
-        method: "GET",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-      });
-
-      if (res.status === 401) {
-        toast.error("Session expired. Please log in again.");
-        router.push("/auth/login");
-        return;
-      }
-
-      if (res.status === 403) {
-        toast.error("You do not have permission to access this resource.");
-        return;
-      }
-
-      if (!res.ok) throw new Error("Fetch role failure");
-
-      const { data } = await res.json();
-      const options = data.map((role: any) => ({
-        label: role.name,
-        value: role.id,
-      }));
-      setRoleOptions(options);
-    } catch (err: any) {
-      toast.error("Get role unsuccessful!", { description: err.message });
-    }
-  };
-
-  const customStylesAsynSelect = {
-    control: (base: any, state: any) => ({
-      ...base,
-      backgroundColor: "white",
-      borderColor: state.isFocused ? "#d4d4d8" : "#e4e4e7", // Tailwind's slate-300 & gray-200
-      boxShadow: state.isFocused ? "0 0 0 2px rgba(59,130,246,0.5)" : "none", // blue-500 ring
-      borderRadius: "0.5rem", // rounded-md
-      minHeight: "2.5rem", // h-10
-      fontSize: "0.875rem", // text-sm
-      lineHeight: "1.25rem", // leading-5
-      paddingLeft: "0.2rem", // px-3
-      paddingRight: "0.75rem",
-      "&:hover": {
-        borderColor: "#d4d4d8",
-      },
-    }),
-    placeholder: (base: any) => ({
-      ...base,
-      color: "#9ca3af", // text-muted
-      fontSize: "0.875rem",
-    }),
-    singleValue: (base: any) => ({
-      ...base,
-      fontSize: "0.875rem",
-    }),
-    menu: (base: any) => ({
-      ...base,
-      zIndex: 10,
-    }),
-  };
-
+  // --- 4. PRE-FILL DATA SAAT EDIT (Agar Nama Muncul di Dropdown) ---
   useEffect(() => {
-    fetchRoles();
-
     if (defaultValues) {
-      form.reset({
-        ...defaultValues,
-        password: "",
-        repassword: "",
-        role: "",
-      });
-    }
-  }, [defaultValues]);
+      // 1. Set Form Values (ID)
+      let instId = "";
+      let instObj = null; // Menyimpan Nama Institusi
 
-  useEffect(() => {
-    if (defaultValues?.role_id && roleOptions.length > 0) {
-      form.setValue("role", defaultValues.role_id);
+      if (defaultValues.institution) {
+        // Jika backend kirim nested object (Ideal)
+        instId = defaultValues.institution.id;
+        instObj = { label: defaultValues.institution.name, value: instId };
+      } else if (defaultValues.institution_id) {
+        // Jika backend cuma kirim ID string
+        instId = typeof defaultValues.institution_id === 'object' ? defaultValues.institution_id.id : defaultValues.institution_id;
+        // Note: Jika cuma ID, kita tidak tahu Namanya untuk ditampilkan di label.
+        // AsyncSelect akan fetch options default, kalau ID ada disitu akan tampil.
+      }
+
+      let planId = "";
+      let planObj = null;
+
+      if (defaultValues.plan) {
+        planId = defaultValues.plan.id;
+        planObj = { label: defaultValues.plan.name, value: planId };
+      } else if (defaultValues.plan_id) {
+        planId = typeof defaultValues.plan_id === 'object' ? defaultValues.plan_id.id : defaultValues.plan_id;
+      }
+
+      form.reset({
+        institution_id: instId,
+        plan_id: planId,
+        start_date: defaultValues.start_date?.split("T")[0] || "",
+        end_date: defaultValues.end_date?.split("T")[0] || "",
+        status: defaultValues.status || "active",
+        is_renewal: defaultValues.is_renewal || false,
+      });
+
+      // Update State agar AsyncSelect menampilkan Label yang benar
+      if (instObj) setSelectedInst(instObj);
+      if (planObj) setSelectedPlan(planObj);
     }
-  }, [roleOptions, defaultValues?.role_id]);
+  }, [defaultValues, form]);
 
   return (
     <SidebarInset>
@@ -237,33 +296,121 @@ export default function PageForm({
         <div className="max-w-3xl mx-auto space-y-6">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">
-              {id
-                ? isDetail
-                  ? `Detail ${title}`
-                  : `Edit ${title}`
-                : `Create ${title}`}
+              {id ? (isDetail ? `Detail ${title}` : `Edit ${title}`) : `Create ${title}`}
             </h1>
             <p className="text-sm text-muted-foreground">
-              {isDetail
-                ? ""
-                : `Complete the ${title.toLowerCase()} data below.`}
+              {isDetail ? "" : "Lengkapi data subscription di bawah ini."}
             </p>
           </div>
 
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+
+              <div className="grid grid-cols-2 gap-4">
+                {/* --- ASYNC SELECT INSTITUTION --- */}
+                <FormField
+                  control={form.control}
+                  name="institution_id"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Institution</FormLabel>
+                      <FormControl>
+                        <AsyncSelect
+                          styles={customStyles}
+                          isDisabled={isDetail}
+                          cacheOptions
+                          defaultOptions // Load 10 data pertama saat diklik
+                          loadOptions={loadInstitutions} // Load sisanya saat diketik
+                          value={selectedInst} // Pakai state lokal untuk tampilan Label
+                          onChange={(option: any) => {
+                            field.onChange(option?.value || ""); // Simpan ID ke Form
+                            setSelectedInst(option); // Simpan Label ke UI
+                          }}
+                          placeholder="Search Institution..."
+                          isClearable
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                {/* --- ASYNC SELECT PLAN --- */}
+                <FormField
+                  control={form.control}
+                  name="plan_id"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Plan</FormLabel>
+                      <FormControl>
+                        <AsyncSelect
+                          styles={customStyles}
+                          isDisabled={isDetail}
+                          cacheOptions
+                          defaultOptions
+                          loadOptions={loadPlans}
+                          value={selectedPlan}
+                          onChange={(option: any) => {
+                            field.onChange(option?.value || "");
+                            setSelectedPlan(option);
+                          }}
+                          placeholder="Search Plan..."
+                          isClearable
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="start_date"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Start Date</FormLabel>
+                      <FormControl>
+                        <Input type="date" disabled={isDetail} {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="end_date"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>End Date</FormLabel>
+                      <FormControl>
+                        <Input type="date" disabled={isDetail} {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
               <FormField
                 control={form.control}
-                name="name"
+                name="status"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Nama</FormLabel>
+                    <FormLabel>Status</FormLabel>
                     <FormControl>
-                      <Input
+                      <select
+                        className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                         disabled={isDetail}
-                        placeholder="Enter nama"
-                        {...field}
-                      />
+                        value={field.value}
+                        onChange={(e) => field.onChange(e.target.value)}
+                      >
+                        <option value="active">Active</option>
+                        <option value="inactive">Inactive</option>
+                        <option value="expired">Expired</option>
+                      </select>
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -272,90 +419,27 @@ export default function PageForm({
 
               <FormField
                 control={form.control}
-                name="email"
+                name="is_renewal"
                 render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Email</FormLabel>
+                  <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                    <div className="space-y-0.5">
+                      <FormLabel className="text-base">Renewal</FormLabel>
+                      <div className="text-sm text-muted-foreground">
+                        Is this a renewal subscription?
+                      </div>
+                    </div>
                     <FormControl>
-                      <Input
-                        type="email"
+                      <input
+                        type="checkbox"
+                        checked={field.value}
                         disabled={isDetail}
-                        placeholder="Enter email"
-                        {...field}
+                        onChange={(e) => field.onChange(e.target.checked)}
+                        className="h-5 w-5"
                       />
                     </FormControl>
-                    <FormMessage />
                   </FormItem>
                 )}
               />
-
-              <FormField
-                control={form.control}
-                name="role"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Role</FormLabel>
-                    <FormControl>
-                      <AsyncSelect
-                        styles={customStylesAsynSelect}
-                        isDisabled={isDetail}
-                        defaultOptions={roleOptions}
-                        value={
-                          roleOptions.find(
-                            (option) => option.value === field.value
-                          ) || null
-                        }
-                        onChange={(
-                          option: SingleValue<{ label: string; value: string }>
-                        ) => field.onChange(option?.value)}
-                        placeholder="Pilih Role"
-                        isClearable
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              {!isDetail && (
-                <>
-                  <FormField
-                    control={form.control}
-                    name="password"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Password</FormLabel>
-                        <FormControl>
-                          <Input
-                            type="password"
-                            placeholder="Enter password"
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="repassword"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Confirm Password</FormLabel>
-                        <FormControl>
-                          <Input
-                            type="password"
-                            placeholder="Repeat your password"
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </>
-              )}
 
               <div className="flex justify-end gap-3 mt-10">
                 <Button
@@ -368,14 +452,10 @@ export default function PageForm({
                 <Button type="submit" disabled={loading} hidden={isDetail}>
                   {loading ? (
                     <>
-                      <Loader2Icon className="animate-spin mr-2 h-4 w-4" />
+                      <Loader2Icon className="animate-spin mr-2 h-4 w-4" />{" "}
                       Loading...
                     </>
-                  ) : id ? (
-                    "Edit"
-                  ) : (
-                    "Save"
-                  )}
+                  ) : id ? "Edit" : "Save"}
                 </Button>
               </div>
             </form>

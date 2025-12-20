@@ -19,9 +19,19 @@ export default function EditFormPage() {
 
   const fetchDataByID = async (id: any) => {
     try {
-      const res = await fetch(`${apiPath}/api/${id}`, {
+      // 1. AMBIL TOKEN DULU
+      const userRaw = localStorage.getItem("user_data") || "{}";
+      const userData = JSON.parse(userRaw);
+      const token = userData.token || userData.access_token || "";
+
+      // 2. PERBAIKI URL & TAMBAHKAN HEADER
+      // Hapus '/api' tambahan, cukup gunakan apiPath + id
+      const res = await fetch(`${apiPath}/${id}`, {
         method: "GET",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}` // <--- PENTING: Token Wajib Ada
+        },
         credentials: "include",
       });
 
@@ -42,6 +52,7 @@ export default function EditFormPage() {
       if (data) setDataInput(data);
     } catch (error) {
       console.error("Error fetching data:", error);
+      toast.error("Gagal mengambil data");
     }
   };
 

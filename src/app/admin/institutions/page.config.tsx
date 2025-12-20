@@ -2,21 +2,36 @@ import { FilterField } from "@/components/dynamic-filter";
 import { DefaultColumnFormat } from "@/components/dynamic-table";
 
 export const title = "Institution Management";
-export const apiPath = "institutions";
 
-export const breadcrumb = [{ name: "Institution Management", href: apiPath }];
+// 1. ALAMAT API (BACKEND)
+// Digunakan untuk fetch data ke /api/institutions
+export const apiPath = "/api/institutions";
+
+// 2. ALAMAT TAMPILAN (UI / FRONTEND)
+// Digunakan untuk navigasi browser (router.push)
+const uiPath = "/admin/institutions";
+
+export const breadcrumb = [{ name: "Institution Management", href: uiPath }];
 
 export const pageRoute = {
-  list: `/admin/${apiPath}`,
-  add: `/admin/${apiPath}/add`,
-  edit: (id: string) => `/admin/${apiPath}/${id}/edit`,
-  details: (id: string) => `/admin/${apiPath}/${id}`,
+  list: uiPath,
+  add: `${uiPath}/add`,
+  // Gunakan uiPath agar linknya benar: /admin/institutions/123/edit
+  edit: (id: string) => `${uiPath}/${id}/edit`,
+  details: (id: string) => `${uiPath}/${id}`,
 };
 
 export const columnFormats: DefaultColumnFormat[] = [
   {
     key: "name",
     title: "Name",
+    type: "text",
+    sortable: true,
+    textClassName: "mx-3 text-left",
+  },
+  {
+    key: "email",
+    title: "Email",
     type: "text",
     sortable: true,
     textClassName: "mx-3 text-left",
@@ -51,7 +66,7 @@ export const columnFormats: DefaultColumnFormat[] = [
   },
   {
     key: "radius_in_mater",
-    title: "Radius In Meter",
+    title: "Radius (m)",
     type: "text",
     sortable: true,
     textClassName: "mx-3 text-left",
@@ -63,18 +78,11 @@ export const columnFormats: DefaultColumnFormat[] = [
     sortable: true,
     textClassName: "mx-3 text-left",
   },
-  {
-    key: "update_at",
-    title: "Update At",
-    type: "date",
-    sortable: true,
-    textClassName: "mx-3 text-left",
-  },
 ];
 
 export const filterFields: FilterField[] = [
   {
-    key: "users.name.ilike",
+    key: "name.ilike",
     label: "Name",
     type: "text",
     placeholder: "Search by name",
@@ -86,16 +94,16 @@ export const filterFields: FilterField[] = [
     placeholder: "Search by email",
   },
   {
-    key: "roles.name.ilike",
-    label: "Role Name",
+    key: "address.ilike",
+    label: "Address",
     type: "text",
-    placeholder: "Search by role",
+    placeholder: "Search by address",
   },
   {
-    key: "tenants.name.ilike",
-    label: "Tenant Name",
+    key: "status.ilike",
+    label: "Status",
     type: "text",
-    placeholder: "Search by tenant",
+    placeholder: "Search by status",
   },
   {
     key: "created_at",

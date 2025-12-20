@@ -27,34 +27,19 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { PageBreadcrumb } from "@/components/dynamic-page";
-import { apiPath, pageRoute, title } from "../page.config";
-import AsyncSelect from "react-select/async";
-import { SingleValue } from "react-select";
-import Cookies from "js-cookie";
+import { pageRoute, title, apiPath } from "../page.config";
 
-const getFormSchema = (isEdit: boolean) =>
-  z
-    .object({
-      name: z.string().min(1, "Name is required"),
-      email: z.string().email("Invalid email"),
-      password: isEdit
-        ? z.string().optional()
-        : z.string().min(6, "Password must be at least 6 characters"),
-      repassword: isEdit
-        ? z.string().optional()
-        : z.string().min(6, "Confirm Password must be at least 6 characters"),
-      role: z.string().min(1, "Role is required").optional(),
-    })
-    .refine(
-      (data) =>
-        isEdit
-          ? !data.password || data.password === data.repassword
-          : data.password === data.repassword,
-      {
-        message: "Passwords do not match",
-        path: ["repassword"],
-      }
-    );
+// --- 1. SKEMA VALIDASI (Sesuai Gambar Swagger) ---
+const formSchema = z.object({
+  name: z.string().min(1, "Name is required"),
+  email: z.string().email("Invalid email address"), // Wajib ada sesuai gambar
+  address: z.string().min(1, "Address is required"),
+  // z.coerce.number() mengubah input string jadi number otomatis
+  latitude: z.coerce.number(),
+  longitude: z.coerce.number(),
+  status: z.string().optional(),
+  file: z.any().optional(), // Untuk Upload File
+});
 
 export interface Props {
   id?: string;
@@ -73,136 +58,101 @@ export default function PageForm({
 }: Props) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
-  const tenantID = Cookies.get("tenant");
+  const [previewAvatar, setPreviewAvatar] = useState("");
 
-  const schema = getFormSchema(!!id);
-  const form = useForm<z.infer<typeof schema>>({
-    resolver: zodResolver(schema),
-    defaultValues: defaultValues || {
+  // Helper untuk ambil token (Sama seperti di User)
+  const getSafeToken = () => {
+    if (typeof window === "undefined") return "";
+    try {
+      const raw = localStorage.getItem("user_data");
+      if (!raw) return "";
+      const data = JSON.parse(raw);
+      return data.token || data.access_token || "";
+    } catch (e) {
+      return "";
+    }
+  };
+
+  // Setup Form
+  const form = useForm({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
       name: "",
       email: "",
-      password: "",
-      repassword: "",
-      role: "",
+      address: "",
+      latitude: 0,
+      longitude: 0,
+      status: "active",
+      file: undefined,
     },
     mode: "onChange",
   });
 
-  const [roleOptions, setRoleOptions] = useState<
-    { label: string; value: string }[]
-  >([]);
-
-  const onSubmit = async (data: z.infer<typeof schema>) => {
+  // --- 2. LOGIKA SUBMIT (Pakai FormData seperti User) ---
+  const onSubmit = async (data: z.infer<typeof formSchema>) => {
     setLoading(true);
     try {
-      const { repassword, role, ...cleanData } = data;
+      const token = getSafeToken();
+      if (!token) throw new Error("Sesi habis. Silakan login ulang.");
 
-      const res = await fetch(`${apiPath}/api${id ? `/${id}` : ""}`, {
+      const url = id ? `${apiPath}/${id}` : `${apiPath}`;
+
+      // Gunakan FormData karena ada Upload File & Backend User pakai ini
+      const formData = new FormData();
+
+      // Masukkan data text/number
+      formData.append("name", data.name);
+      formData.append("email", data.email);
+      formData.append("address", data.address);
+      formData.append("latitude", String(data.latitude));
+      formData.append("longitude", String(data.longitude));
+      formData.append("status", data.status || "active");
+
+      // Masukkan File jika ada
+      if (data.file) {
+        formData.append("file", data.file);
+      }
+
+      const res = await fetch(url, {
         method: id ? "PUT" : "POST",
-        body: JSON.stringify({
-          ...cleanData,
-          tenant_id: tenantID,
-          role_id: role,
-        }),
+        body: formData,
         headers: {
-          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+          // Jangan set Content-Type manual untuk FormData, biar browser yang atur boundary
         },
       });
 
-      if (!res.ok) throw new Error(`Failed to save ${title.toLowerCase()}`);
+      const json = await res.json();
 
-      const { message } = await res.json();
-      toast.success(message);
-      router.replace(redirect ?? apiPath);
+      if (!res.ok) {
+        throw new Error(json.message || `Gagal menyimpan data (Error ${res.status})`);
+      }
+
+      toast.success(json.message || "Data Institution berhasil disimpan!");
+      router.replace(redirect ?? pageRoute.list);
     } catch (err: any) {
-      const method = id ? "Edit" : "Create";
-      toast.error(`${method} unsuccessful!`, { description: err.message });
+      console.error(err);
+      toast.error("Gagal Menyimpan", { description: err.message });
     } finally {
       setLoading(false);
     }
   };
 
-  const fetchRoles = async () => {
-    try {
-      const res = await fetch(`/admin/roles/api?tenants.id=${tenantID}`, {
-        method: "GET",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-      });
-
-      if (res.status === 401) {
-        toast.error("Session expired. Please log in again.");
-        router.push("/auth/login");
-        return;
-      }
-
-      if (res.status === 403) {
-        toast.error("You do not have permission to access this resource.");
-        return;
-      }
-
-      if (!res.ok) throw new Error("Fetch role failure");
-
-      const { data } = await res.json();
-      const options = data.map((role: any) => ({
-        label: role.name,
-        value: role.id,
-      }));
-      setRoleOptions(options);
-    } catch (err: any) {
-      toast.error("Get role unsuccessful!", { description: err.message });
-    }
-  };
-
-  const customStylesAsynSelect = {
-    control: (base: any, state: any) => ({
-      ...base,
-      backgroundColor: "white",
-      borderColor: state.isFocused ? "#d4d4d8" : "#e4e4e7", // Tailwind's slate-300 & gray-200
-      boxShadow: state.isFocused ? "0 0 0 2px rgba(59,130,246,0.5)" : "none", // blue-500 ring
-      borderRadius: "0.5rem", // rounded-md
-      minHeight: "2.5rem", // h-10
-      fontSize: "0.875rem", // text-sm
-      lineHeight: "1.25rem", // leading-5
-      paddingLeft: "0.2rem", // px-3
-      paddingRight: "0.75rem",
-      "&:hover": {
-        borderColor: "#d4d4d8",
-      },
-    }),
-    placeholder: (base: any) => ({
-      ...base,
-      color: "#9ca3af", // text-muted
-      fontSize: "0.875rem",
-    }),
-    singleValue: (base: any) => ({
-      ...base,
-      fontSize: "0.875rem",
-    }),
-    menu: (base: any) => ({
-      ...base,
-      zIndex: 10,
-    }),
-  };
-
+  // Isi data form saat Edit
   useEffect(() => {
-    fetchRoles();
-
     if (defaultValues) {
+      setPreviewAvatar(defaultValues.avatar_url ?? ""); // Preview gambar lama
       form.reset({
-        ...defaultValues,
-        password: "",
-        repassword: "",
-        role: "",
+        name: defaultValues.name || "",
+        email: defaultValues.email || "",
+        address: defaultValues.address || "",
+        latitude: defaultValues.latitude || 0,
+        longitude: defaultValues.longitude || 0,
+        status: defaultValues.status || "active",
+        file: undefined,
       });
     }
-  }, [defaultValues]);
-
-  useEffect(() => {
-    if (defaultValues?.role_id && roleOptions.length > 0) {
-      form.setValue("role", defaultValues.role_id);
-    }
-  }, [roleOptions, defaultValues?.role_id]);
+  }, [defaultValues, form]);
 
   return (
     <SidebarInset>
@@ -244,24 +194,24 @@ export default function PageForm({
                 : `Create ${title}`}
             </h1>
             <p className="text-sm text-muted-foreground">
-              {isDetail
-                ? ""
-                : `Complete the ${title.toLowerCase()} data below.`}
+              {isDetail ? "" : `Lengkapi data ${title.toLowerCase()} di bawah ini.`}
             </p>
           </div>
 
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+
+              {/* INPUT NAME */}
               <FormField
                 control={form.control}
                 name="name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Nama</FormLabel>
+                    <FormLabel>Institution Name</FormLabel>
                     <FormControl>
                       <Input
                         disabled={isDetail}
-                        placeholder="Enter nama"
+                        placeholder="e.g. SMA Negeri 1"
                         {...field}
                       />
                     </FormControl>
@@ -270,6 +220,7 @@ export default function PageForm({
                 )}
               />
 
+              {/* INPUT EMAIL */}
               <FormField
                 control={form.control}
                 name="email"
@@ -280,7 +231,7 @@ export default function PageForm({
                       <Input
                         type="email"
                         disabled={isDetail}
-                        placeholder="Enter email"
+                        placeholder="school@example.com"
                         {...field}
                       />
                     </FormControl>
@@ -289,27 +240,18 @@ export default function PageForm({
                 )}
               />
 
+              {/* INPUT ADDRESS */}
               <FormField
                 control={form.control}
-                name="role"
+                name="address"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Role</FormLabel>
+                    <FormLabel>Address</FormLabel>
                     <FormControl>
-                      <AsyncSelect
-                        styles={customStylesAsynSelect}
-                        isDisabled={isDetail}
-                        defaultOptions={roleOptions}
-                        value={
-                          roleOptions.find(
-                            (option) => option.value === field.value
-                          ) || null
-                        }
-                        onChange={(
-                          option: SingleValue<{ label: string; value: string }>
-                        ) => field.onChange(option?.value)}
-                        placeholder="Pilih Role"
-                        isClearable
+                      <Input
+                        disabled={isDetail}
+                        placeholder="Full address"
+                        {...field}
                       />
                     </FormControl>
                     <FormMessage />
@@ -317,43 +259,112 @@ export default function PageForm({
                 )}
               />
 
+              <div className="grid grid-cols-2 gap-4">
+                {/* INPUT LATITUDE */}
+                <FormField
+                  control={form.control}
+                  name="latitude"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Latitude</FormLabel>
+                      <FormControl>
+                        <Input
+                          type="number"
+                          step="any"
+                          disabled={isDetail}
+                          placeholder="-6.200000"
+                          {...field}
+                          // 🛠️ PERBAIKAN: Cast value secara manual agar tidak 'unknown'
+                          value={field.value as number ?? ''}
+                          onChange={(e) => field.onChange(e.target.value)}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                {/* INPUT LONGITUDE */}
+                <FormField
+                  control={form.control}
+                  name="longitude"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Longitude</FormLabel>
+                      <FormControl>
+                        <Input
+                          type="number"
+                          step="any"
+                          disabled={isDetail}
+                          placeholder="106.800000"
+                          {...field}
+                          // 🛠️ PERBAIKAN: Cast value secara manual agar tidak 'unknown'
+                          value={field.value as number ?? ''}
+                          onChange={(e) => field.onChange(e.target.value)}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              {/* INPUT STATUS */}
+              <FormField
+                control={form.control}
+                name="status"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Status</FormLabel>
+                    <FormControl>
+                      <select
+                        className="border rounded-md px-3 py-2 w-full"
+                        disabled={isDetail}
+                        value={field.value || "active"}
+                        onChange={(e) => field.onChange(e.target.value)}
+                      >
+                        <option value="active">Active</option>
+                        <option value="inactive">Inactive</option>
+                      </select>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              {/* INPUT FILE UPLOAD (Hanya muncul jika bukan mode View Detail) */}
               {!isDetail && (
                 <>
                   <FormField
                     control={form.control}
-                    name="password"
+                    name="file"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Password</FormLabel>
+                        <FormLabel>Logo / Avatar (Optional)</FormLabel>
                         <FormControl>
                           <Input
-                            type="password"
-                            placeholder="Enter password"
-                            {...field}
+                            type="file"
+                            accept="image/*"
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              field.onChange(file);
+                              if (file) {
+                                setPreviewAvatar(URL.createObjectURL(file));
+                              }
+                            }}
                           />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
                     )}
                   />
-
-                  <FormField
-                    control={form.control}
-                    name="repassword"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Confirm Password</FormLabel>
-                        <FormControl>
-                          <Input
-                            type="password"
-                            placeholder="Repeat your password"
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                  {previewAvatar && (
+                    <img
+                      src={previewAvatar}
+                      alt="Preview"
+                      className="h-40 w-40 rounded-md object-cover border mt-2"
+                    />
+                  )}
                 </>
               )}
 
@@ -368,7 +379,7 @@ export default function PageForm({
                 <Button type="submit" disabled={loading} hidden={isDetail}>
                   {loading ? (
                     <>
-                      <Loader2Icon className="animate-spin mr-2 h-4 w-4" />
+                      <Loader2Icon className="animate-spin mr-2 h-4 w-4" />{" "}
                       Loading...
                     </>
                   ) : id ? (

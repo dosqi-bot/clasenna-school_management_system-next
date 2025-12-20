@@ -19,9 +19,19 @@ export default function DetailFormPage() {
 
   const fetchDataByID = async (id: any) => {
     try {
-      const res = await fetch(`${apiPath}/api/${id}`, {
+      // 1. AMBIL TOKEN DARI LOCAL STORAGE
+      const userRaw = localStorage.getItem("user_data") || "{}";
+      const userData = JSON.parse(userRaw);
+      const token = userData.token || userData.access_token || "";
+
+      // 2. PERBAIKI URL & HEADER
+      // Hapus '/api' tambahan, gunakan apiPath + id saja
+      const res = await fetch(`${apiPath}/${id}`, {
         method: "GET",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}` // <--- PENTING: Token Wajib Ada
+        },
         credentials: "include",
       });
 
@@ -42,15 +52,18 @@ export default function DetailFormPage() {
       if (data) setDataInput(data);
     } catch (error) {
       console.error("Error fetching data:", error);
+      // Opsional: toast error agar user tahu
     }
   };
 
   useEffect(() => {
     const userRaw = localStorage.getItem("user_data") || "{}";
-    const tenantRaw = localStorage.getItem("tenant_data") || "[]";
+    // const tenantRaw = localStorage.getItem("tenant_data") || "[]";
     const userData = JSON.parse(userRaw);
-    const tenantData = JSON.parse(tenantRaw);
-    const sidebarData = getSidebar(apiPath, userData, tenantData);
+    // const tenantData = JSON.parse(tenantRaw);
+
+    // Hapus parameter ke-3 (tenantData) jika getSidebar cuma butuh 2 parameter
+    const sidebarData = getSidebar(apiPath, userData);
 
     setSidebar(sidebarData);
 

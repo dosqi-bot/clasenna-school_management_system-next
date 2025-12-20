@@ -2,38 +2,29 @@ import { FilterField } from "@/components/dynamic-filter";
 import { DefaultColumnFormat } from "@/components/dynamic-table";
 
 export const title = "Subscription Management";
-export const apiPath = "subscriptions";
 
-export const breadcrumb = [{ name: "Subscription Management", href: apiPath }];
+// 1. API Path (Backend Proxy)
+export const apiPath = "/api/subscriptions";
+
+// 2. UI Path (Frontend URL)
+const uiPath = "/admin/subscriptions";
+
+export const breadcrumb = [{ name: "Subscription Management", href: uiPath }];
 
 export const pageRoute = {
-  list: `/admin/${apiPath}`,
-  add: `/admin/${apiPath}/add`,
-  edit: (id: string) => `/admin/${apiPath}/${id}/edit`,
-  details: (id: string) => `/admin/${apiPath}/${id}`,
+  list: uiPath,
+  add: `${uiPath}/add`,
+  edit: (id: string) => `${uiPath}/${id}/edit`,
+  details: (id: string) => `${uiPath}/${id}`,
 };
 
 export const columnFormats: DefaultColumnFormat[] = [
   {
-    key: "name",
-    title: "Name",
-    type: "text",
-    sortable: true,
-    textClassName: "mx-3 text-left",
-  },
-  {
-    key: "is_renewal",
-    title: "Is Renewal",
-    type: "text",
-    sortable: true,
-    textClassName: "mx-3 text-left",
-  },
-  {
     key: "start_date",
     title: "Start Date",
     type: "date",
-    sortable: false,
-    textClassName: "text-left",
+    sortable: true,
+    textClassName: "mx-3 text-left",
   },
   {
     key: "end_date",
@@ -45,54 +36,30 @@ export const columnFormats: DefaultColumnFormat[] = [
   {
     key: "status",
     title: "Status",
-    type: "text",
+    type: "html",
     sortable: true,
-    textClassName: "mx-3 text-left",
+    textClassName: "text-left",
+    formatter: (value: string) => {
+      const color = value === "active" ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800";
+      return <span className={`px-2 py-1 rounded-full text-xs font-medium ${color}`}>{value}</span>
+    }
   },
   {
-    key: "created_at",
-    title: "Created At",
-    type: "date",
+    key: "is_renewal",
+    title: "Renewal",
+    type: "text", // atau boolean jika table support
     sortable: true,
     textClassName: "mx-3 text-left",
   },
-  {
-    key: "update_at",
-    title: "Update At",
-    type: "date",
-    sortable: true,
-    textClassName: "mx-3 text-left",
-  },
+  // Tambahkan kolom Institution Name / Plan Name jika backend join datanya
 ];
 
 export const filterFields: FilterField[] = [
   {
-    key: "users.name.ilike",
-    label: "Name",
+    key: "status",
+    label: "Status",
     type: "text",
-    placeholder: "Search by name",
+    placeholder: "Search status",
   },
-  {
-    key: "email.ilike",
-    label: "Email",
-    type: "text",
-    placeholder: "Search by email",
-  },
-  {
-    key: "roles.name.ilike",
-    label: "Role Name",
-    type: "text",
-    placeholder: "Search by role",
-  },
-  {
-    key: "tenants.name.ilike",
-    label: "Tenant Name",
-    type: "text",
-    placeholder: "Search by tenant",
-  },
-  {
-    key: "created_at",
-    label: "Created At",
-    type: "date",
-  },
+  // Tambahkan filter lain sesuai kebutuhan backend
 ];
