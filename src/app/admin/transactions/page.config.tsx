@@ -2,111 +2,62 @@ import { FilterField } from "@/components/dynamic-filter";
 import { DefaultColumnFormat } from "@/components/dynamic-table";
 
 export const title = "Transaction Management";
-export const apiPath = "transactions";
+export const apiPath = "/api/transactions";
+const uiPath = "/admin/transactions";
 
-export const breadcrumb = [{ name: "Transaction Management", href: apiPath }];
+export const breadcrumb = [{ name: "Transaction Management", href: uiPath }];
 
 export const pageRoute = {
-  list: `/admin/${apiPath}`,
-  add: `/admin/${apiPath}/add`,
-  edit: (id: string) => `/admin/${apiPath}/${id}/edit`,
-  details: (id: string) => `/admin/${apiPath}/${id}`,
+  list: uiPath,
+  add: `${uiPath}/add`,
+  edit: (id: string) => `${uiPath}/${id}/edit`,
+  details: (id: string) => `${uiPath}/${id}`,
 };
 
 export const columnFormats: DefaultColumnFormat[] = [
   {
-    key: "trans_code",
-    title: "Trans Code",
-    type: "text",
-    sortable: true,
-    textClassName: "mx-3 text-left",
-  },
-  {
-    key: "ammount",
-    title: "Ammount",
-    type: "text",
-    sortable: true,
-    textClassName: "mx-3 text-left",
-  },
-  {
     key: "reference_code",
-    title: "Reference Code",
-    type: "text",
-    sortable: false,
-    textClassName: "text-left",
-  },
-  {
-    key: "transaction_code",
-    title: "Transaction Code",
+    title: "Ref Code",
     type: "text",
     sortable: true,
-    textClassName: "mx-3 text-left",
+    textClassName: "mx-3 text-left font-medium",
   },
   {
-    key: "status",
-    title: "Status",
-    type: "text",
+    key: "amount",
+    title: "Amount",
+    type: "number",
     sortable: true,
     textClassName: "mx-3 text-left",
-  },
-  {
-    key: "paid_at",
-    title: "Paid At",
-    type: "text",
-    sortable: true,
-    textClassName: "mx-3 text-left",
+    formatter: (value) =>
+      new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR" }).format(value),
   },
   {
     key: "payment_method",
-    title: "Payment Method",
+    title: "Method",
     type: "text",
     sortable: true,
-    textClassName: "mx-3 text-left",
+    textClassName: "mx-3 text-left capitalize",
   },
   {
-    key: "created_at",
-    title: "Created At",
-    type: "date",
+    key: "transaction_type",
+    title: "Type",
+    type: "text",
     sortable: true,
-    textClassName: "mx-3 text-left",
-  },
-  {
-    key: "update_at",
-    title: "Update At",
-    type: "date",
-    sortable: true,
-    textClassName: "mx-3 text-left",
+    textClassName: "mx-3 text-left capitalize",
   },
 ];
 
 export const filterFields: FilterField[] = [
   {
-    key: "users.name.ilike",
-    label: "Name",
+    key: "reference_code.ilike",
+    label: "Ref Code",
     type: "text",
-    placeholder: "Search by name",
+    placeholder: "Search Ref Code",
   },
   {
-    key: "email.ilike",
-    label: "Email",
+    key: "transaction_type",
+    label: "Type",
     type: "text",
-    placeholder: "Search by email",
-  },
-  {
-    key: "roles.name.ilike",
-    label: "Role Name",
-    type: "text",
-    placeholder: "Search by role",
-  },
-  {
-    key: "tenants.name.ilike",
-    label: "Tenant Name",
-    type: "text",
-    placeholder: "Search by tenant",
-  },
-  {
-    key: "created_at",
-    label: "Created At",
-    type: "date",
+    placeholder: "subscription",
   },
 ];
