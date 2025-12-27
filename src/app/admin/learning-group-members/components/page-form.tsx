@@ -5,7 +5,6 @@ import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -27,34 +26,35 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { PageBreadcrumb } from "@/components/dynamic-page";
-import { apiPath, pageRoute, title } from "../page.config";
+import { pageRoute, title, apiPath } from "../page.config";
 import AsyncSelect from "react-select/async";
-import { SingleValue } from "react-select";
-import Cookies from "js-cookie";
 
-const getFormSchema = (isEdit: boolean) =>
-  z
-    .object({
-      name: z.string().min(1, "Name is required"),
-      email: z.string().email("Invalid email"),
-      password: isEdit
-        ? z.string().optional()
-        : z.string().min(6, "Password must be at least 6 characters"),
-      repassword: isEdit
-        ? z.string().optional()
-        : z.string().min(6, "Confirm Password must be at least 6 characters"),
-      role: z.string().min(1, "Role is required").optional(),
-    })
-    .refine(
-      (data) =>
-        isEdit
-          ? !data.password || data.password === data.repassword
-          : data.password === data.repassword,
-      {
-        message: "Passwords do not match",
-        path: ["repassword"],
-      }
-    );
+// --- CUSTOM STYLES SELECT ---
+const customStyles = {
+  control: (base: any, state: any) => ({
+    ...base,
+    backgroundColor: state.isDisabled ? "#f4f4f5" : "white",
+    borderColor: "#e4e4e7",
+    boxShadow: "none",
+    "&:hover": { borderColor: "#e4e4e7" },
+    ring: state.isFocused ? "2px solid #000" : "none",
+    borderRadius: "0.5rem",
+    minHeight: "2.5rem",
+    fontSize: "0.875rem",
+    paddingLeft: "0.2rem",
+    paddingRight: "0.2rem",
+  }),
+  menu: (base: any) => ({ ...base, zIndex: 9999 }),
+  placeholder: (base: any) => ({ ...base, color: "#71717a" }),
+  singleValue: (base: any) => ({ ...base, color: "#09090b" }),
+};
+
+// --- SCHEMA ---
+const formSchema = z.object({
+  learning_group_id: z.string().min(1, "Learning Group is required"),
+  user_id: z.string().min(1, "User is required"),
+  role_in_group: z.string().min(1, "Role is required"),
+});
 
 export interface Props {
   id?: string;
@@ -73,136 +73,189 @@ export default function PageForm({
 }: Props) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
-  const tenantID = Cookies.get("tenant");
 
-  const schema = getFormSchema(!!id);
-  const form = useForm<z.infer<typeof schema>>({
-    resolver: zodResolver(schema),
-    defaultValues: defaultValues || {
-      name: "",
-      email: "",
-      password: "",
-      repassword: "",
-      role: "",
+  // State untuk label Select (Agar saat edit muncul namanya)
+  const [selectedGroup, setSelectedGroup] = useState<any>(null);
+  const [selectedUser, setSelectedUser] = useState<any>(null);
+
+  const getSafeToken = () => {
+    if (typeof window === "undefined") return "";
+    try {
+      const raw = localStorage.getItem("user_data");
+      if (!raw) return "";
+      const data = JSON.parse(raw);
+      return data.token || data.access_token || "";
+    } catch (e) {
+      return "";
+    }
+  };
+
+  // 🛠️ HELPER PARSING DATA (Lebih Robust)
+  const parseResponseData = (json: any): any[] => {
+    if (!json) return [];
+    if (Array.isArray(json)) return json;
+    if (json.data && Array.isArray(json.data)) return json.data;
+    if (json.data?.data && Array.isArray(json.data.data)) return json.data.data; // Nested paginated
+    if (json.results && Array.isArray(json.results)) return json.results;
+    return [];
+  };
+
+  const form = useForm({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      learning_group_id: "",
+      user_id: "",
+      role_in_group: "student",
     },
     mode: "onChange",
   });
 
-  const [roleOptions, setRoleOptions] = useState<
-    { label: string; value: string }[]
-  >([]);
+  // --- 1. LOAD LEARNING GROUPS ---
+  const loadGroups = async (inputValue: string) => {
+    const token = getSafeToken();
+    if (!token) return [];
 
-  const onSubmit = async (data: z.infer<typeof schema>) => {
+    try {
+      const url = new URL(`/api/learning-groups`, window.location.origin);
+      url.searchParams.append("limit", "20");
+      // Filter by name jika user mengetik
+      if (inputValue) url.searchParams.append("name.ilike", inputValue);
+
+      const res = await fetch(url.toString(), {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      const json = await res.json();
+      console.log("📦 Groups API Response:", json); // Cek Console Browser!
+
+      const list = parseResponseData(json);
+      console.log("✅ Parsed Groups:", list);
+
+      return list.map((item: any) => ({
+        label: `${item.name} (${item.code || '-'})`,
+        value: item.id,
+      }));
+    } catch (error) {
+      console.error("❌ Gagal load groups:", error);
+      return [];
+    }
+  };
+
+  // --- 2. LOAD USERS ---
+  const loadUsers = async (inputValue: string) => {
+    const token = getSafeToken();
+    if (!token) return [];
+
+    try {
+      const url = new URL(`/api/users`, window.location.origin);
+      url.searchParams.append("limit", "20");
+      if (inputValue) url.searchParams.append("name.ilike", inputValue);
+
+      const res = await fetch(url.toString(), {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      const json = await res.json();
+      console.log("📦 Users API Response:", json); // Cek Console Browser!
+
+      const list = parseResponseData(json);
+      console.log("✅ Parsed Users:", list);
+
+      return list.map((item: any) => ({
+        label: `${item.name} - ${item.email}`,
+        value: item.id,
+      }));
+    } catch (error) {
+      console.error("❌ Gagal load users:", error);
+      return [];
+    }
+  };
+
+  const onSubmit = async (data: z.infer<typeof formSchema>) => {
     setLoading(true);
     try {
-      const { repassword, role, ...cleanData } = data;
+      const token = getSafeToken();
+      if (!token) throw new Error("Sesi habis. Silakan login ulang.");
 
-      const res = await fetch(`${apiPath}/api${id ? `/${id}` : ""}`, {
+      const url = id ? `${apiPath}/${id}` : `${apiPath}`;
+
+      console.log("🚀 SENDING PAYLOAD:", data);
+
+      const res = await fetch(url, {
         method: id ? "PUT" : "POST",
-        body: JSON.stringify({
-          ...cleanData,
-          tenant_id: tenantID,
-          role_id: role,
-        }),
+        body: JSON.stringify(data),
         headers: {
           "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
         },
       });
 
-      if (!res.ok) throw new Error(`Failed to save ${title.toLowerCase()}`);
+      const json = await res.json();
 
-      const { message } = await res.json();
-      toast.success(message);
-      router.replace(redirect ?? apiPath);
+      if (!res.ok) {
+        if (json.errors && typeof json.errors === 'object') {
+          Object.keys(json.errors).forEach((fieldKey) => {
+            const errorMsg = Array.isArray(json.errors[fieldKey])
+              ? json.errors[fieldKey][0]
+              : json.errors[fieldKey];
+            form.setError(fieldKey as any, { type: "server", message: errorMsg });
+          });
+          throw new Error("Silakan periksa inputan yang berwarna merah.");
+        }
+        const errorMessage = json.message || json.error || `Gagal menyimpan (Status ${res.status})`;
+        throw new Error(errorMessage);
+      }
+
+      toast.success(json.message || "Member berhasil disimpan!");
+      router.replace(redirect ?? pageRoute.list);
     } catch (err: any) {
-      const method = id ? "Edit" : "Create";
-      toast.error(`${method} unsuccessful!`, { description: err.message });
+      console.error(err);
+      toast.error("Gagal Menyimpan", { description: err.message });
     } finally {
       setLoading(false);
     }
   };
 
-  const fetchRoles = async () => {
-    try {
-      const res = await fetch(`/admin/roles/api?tenants.id=${tenantID}`, {
-        method: "GET",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-      });
-
-      if (res.status === 401) {
-        toast.error("Session expired. Please log in again.");
-        router.push("/auth/login");
-        return;
-      }
-
-      if (res.status === 403) {
-        toast.error("You do not have permission to access this resource.");
-        return;
-      }
-
-      if (!res.ok) throw new Error("Fetch role failure");
-
-      const { data } = await res.json();
-      const options = data.map((role: any) => ({
-        label: role.name,
-        value: role.id,
-      }));
-      setRoleOptions(options);
-    } catch (err: any) {
-      toast.error("Get role unsuccessful!", { description: err.message });
-    }
-  };
-
-  const customStylesAsynSelect = {
-    control: (base: any, state: any) => ({
-      ...base,
-      backgroundColor: "white",
-      borderColor: state.isFocused ? "#d4d4d8" : "#e4e4e7", // Tailwind's slate-300 & gray-200
-      boxShadow: state.isFocused ? "0 0 0 2px rgba(59,130,246,0.5)" : "none", // blue-500 ring
-      borderRadius: "0.5rem", // rounded-md
-      minHeight: "2.5rem", // h-10
-      fontSize: "0.875rem", // text-sm
-      lineHeight: "1.25rem", // leading-5
-      paddingLeft: "0.2rem", // px-3
-      paddingRight: "0.75rem",
-      "&:hover": {
-        borderColor: "#d4d4d8",
-      },
-    }),
-    placeholder: (base: any) => ({
-      ...base,
-      color: "#9ca3af", // text-muted
-      fontSize: "0.875rem",
-    }),
-    singleValue: (base: any) => ({
-      ...base,
-      fontSize: "0.875rem",
-    }),
-    menu: (base: any) => ({
-      ...base,
-      zIndex: 10,
-    }),
-  };
-
   useEffect(() => {
-    fetchRoles();
-
     if (defaultValues) {
+      // Setup default values for Selects
+      let groupId = "";
+      let userId = "";
+
+      // Handle Group
+      if (defaultValues.learning_group) {
+        groupId = defaultValues.learning_group.id;
+        setSelectedGroup({
+          label: `${defaultValues.learning_group.name} (${defaultValues.learning_group.code})`,
+          value: groupId
+        });
+      } else if (defaultValues.learning_group_id) {
+        groupId = typeof defaultValues.learning_group_id === 'object'
+          ? defaultValues.learning_group_id.id
+          : defaultValues.learning_group_id;
+        // Jika cuma ID, kita tidak set label dulu (biarkan kosong atau fetch manual jika perlu)
+      }
+
+      // Handle User
+      if (defaultValues.user) {
+        userId = defaultValues.user.id;
+        setSelectedUser({
+          label: `${defaultValues.user.name}`,
+          value: userId
+        });
+      } else if (defaultValues.user_id) {
+        userId = typeof defaultValues.user_id === 'object'
+          ? defaultValues.user_id.id
+          : defaultValues.user_id;
+      }
+
       form.reset({
-        ...defaultValues,
-        password: "",
-        repassword: "",
-        role: "",
+        learning_group_id: groupId,
+        user_id: userId,
+        role_in_group: defaultValues.role_in_group || "student",
       });
     }
-  }, [defaultValues]);
-
-  useEffect(() => {
-    if (defaultValues?.role_id && roleOptions.length > 0) {
-      form.setValue("role", defaultValues.role_id);
-    }
-  }, [roleOptions, defaultValues?.role_id]);
+  }, [defaultValues, form]);
 
   return (
     <SidebarInset>
@@ -241,74 +294,36 @@ export default function PageForm({
                 ? isDetail
                   ? `Detail ${title}`
                   : `Edit ${title}`
-                : `Create ${title}`}
+                : `Add Member`}
             </h1>
             <p className="text-sm text-muted-foreground">
-              {isDetail
-                ? ""
-                : `Complete the ${title.toLowerCase()} data below.`}
+              {isDetail ? "" : `Tambahkan siswa atau instruktur ke dalam kelas.`}
             </p>
           </div>
 
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-              <FormField
-                control={form.control}
-                name="name"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Nama</FormLabel>
-                    <FormControl>
-                      <Input
-                        disabled={isDetail}
-                        placeholder="Enter nama"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
 
+              {/* SELECT GROUP (ASYNC) */}
               <FormField
                 control={form.control}
-                name="email"
+                name="learning_group_id"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Email</FormLabel>
-                    <FormControl>
-                      <Input
-                        type="email"
-                        disabled={isDetail}
-                        placeholder="Enter email"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="role"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Role</FormLabel>
+                    <FormLabel>Learning Group</FormLabel>
                     <FormControl>
                       <AsyncSelect
-                        styles={customStylesAsynSelect}
+                        styles={customStyles}
                         isDisabled={isDetail}
-                        defaultOptions={roleOptions}
-                        value={
-                          roleOptions.find(
-                            (option) => option.value === field.value
-                          ) || null
-                        }
-                        onChange={(
-                          option: SingleValue<{ label: string; value: string }>
-                        ) => field.onChange(option?.value)}
-                        placeholder="Pilih Role"
+                        cacheOptions
+                        defaultOptions
+                        loadOptions={loadGroups}
+                        value={selectedGroup}
+                        onChange={(option: any) => {
+                          field.onChange(option?.value || "");
+                          setSelectedGroup(option);
+                        }}
+                        placeholder="Search Learning Group..."
                         isClearable
                       />
                     </FormControl>
@@ -317,45 +332,57 @@ export default function PageForm({
                 )}
               />
 
-              {!isDetail && (
-                <>
-                  <FormField
-                    control={form.control}
-                    name="password"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Password</FormLabel>
-                        <FormControl>
-                          <Input
-                            type="password"
-                            placeholder="Enter password"
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+              {/* SELECT USER (ASYNC) */}
+              <FormField
+                control={form.control}
+                name="user_id"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>User (Member)</FormLabel>
+                    <FormControl>
+                      <AsyncSelect
+                        styles={customStyles}
+                        isDisabled={isDetail}
+                        cacheOptions
+                        defaultOptions
+                        loadOptions={loadUsers}
+                        value={selectedUser}
+                        onChange={(option: any) => {
+                          field.onChange(option?.value || "");
+                          setSelectedUser(option);
+                        }}
+                        placeholder="Search User..."
+                        isClearable
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
-                  <FormField
-                    control={form.control}
-                    name="repassword"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Confirm Password</FormLabel>
-                        <FormControl>
-                          <Input
-                            type="password"
-                            placeholder="Repeat your password"
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </>
-              )}
+              {/* ROLE (STATIC ENUM) */}
+              <FormField
+                control={form.control}
+                name="role_in_group"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Role in Group</FormLabel>
+                    <FormControl>
+                      <select
+                        className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                        disabled={isDetail}
+                        value={field.value}
+                        onChange={(e) => field.onChange(e.target.value)}
+                      >
+                        {/* PASTIKAN VALUE INI SAMA DENGAN SWAGGER */}
+                        <option value="student">Student</option>
+                        <option value="instructor">Instructor</option>
+                      </select>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
               <div className="flex justify-end gap-3 mt-10">
                 <Button
@@ -368,14 +395,10 @@ export default function PageForm({
                 <Button type="submit" disabled={loading} hidden={isDetail}>
                   {loading ? (
                     <>
-                      <Loader2Icon className="animate-spin mr-2 h-4 w-4" />
+                      <Loader2Icon className="animate-spin mr-2 h-4 w-4" />{" "}
                       Loading...
                     </>
-                  ) : id ? (
-                    "Edit"
-                  ) : (
-                    "Save"
-                  )}
+                  ) : id ? "Edit" : "Save"}
                 </Button>
               </div>
             </form>

@@ -36,33 +36,31 @@ import { Button } from "@/components/ui/button";
 import { MoreHorizontal } from "lucide-react";
 import { toast } from "sonner";
 import { DefaultColumnFormat } from "@/components/dynamic-table";
-import { hasPermission } from "@/lib/permission/check";
 
 export default function Page() {
   const pathname = usePathname();
   const router = useRouter();
-
   const [sidebar, setSidebar] = useState<any>(null);
   const [showConfirm, setShowConfirm] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [user, setUser] = useState({});
 
   const handleDelete = async () => {
     if (!selectedId) return;
     try {
-      const res = await fetch(`${apiPath}/api/${selectedId}`, {
-        method: "DELETE",
-        credentials: "include",
-      });
-      if (!res.ok) throw new Error("Failed to delete");
+      const userRaw = localStorage.getItem("user_data") || "{}";
+      const userData = JSON.parse(userRaw);
+      const token = userData.token || userData.access_token || "";
 
-      const { message } = await res.json();
-      toast.success(message);
-      setTimeout(() => {
-        window.location.reload();
-      }, 1500);
+      const res = await fetch(`${apiPath}/${selectedId}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      if (!res.ok) throw new Error("Gagal menghapus data");
+      toast.success("Berhasil dihapus");
+      setTimeout(() => { window.location.reload(); }, 1500);
     } catch (err: any) {
-      toast.error("Delete unsuccessful!", { description: err.message });
+      toast.error("Gagal menghapus!", { description: err.message });
     } finally {
       setShowConfirm(false);
       setSelectedId(null);
@@ -81,28 +79,9 @@ export default function Page() {
         <DropdownMenuContent align="end">
           <DropdownMenuLabel>Actions</DropdownMenuLabel>
           <DropdownMenuSeparator />
-          {hasPermission(`${apiPath}:get-all`) && (
-            <DropdownMenuItem
-              onClick={() => router.push(pageRoute.details(id))}
-            >
-              View Data
-            </DropdownMenuItem>
-          )}
-          {hasPermission(`${apiPath}:update`) && (
-            <DropdownMenuItem onClick={() => router.push(pageRoute.edit(id))}>
-              Edit Data
-            </DropdownMenuItem>
-          )}
-          {hasPermission(`${apiPath}:delete`) && (
-            <DropdownMenuItem
-              onClick={() => {
-                setSelectedId(id);
-                setShowConfirm(true);
-              }}
-            >
-              Delete Data
-            </DropdownMenuItem>
-          )}
+          <DropdownMenuItem onClick={() => router.push(pageRoute.details(id))}>View</DropdownMenuItem>
+          <DropdownMenuItem onClick={() => router.push(pageRoute.edit(id))}>Edit</DropdownMenuItem>
+          <DropdownMenuItem onClick={() => { setSelectedId(id); setShowConfirm(true); }} className="text-red-600 focus:text-red-600">Delete</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
 
@@ -110,14 +89,11 @@ export default function Page() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-            <AlertDialogDescription className="mt-4">
-              This action cannot be undone. This will permanently delete the{" "}
-              {title.toLowerCase()}.
-            </AlertDialogDescription>
+            <AlertDialogDescription>This action cannot be undone.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete}>Delete</AlertDialogAction>
+            <AlertDialogAction onClick={handleDelete} className="bg-red-600 hover:bg-red-700">Delete</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -126,28 +102,15 @@ export default function Page() {
 
   const columnFormats: DefaultColumnFormat[] = [
     ...baseColumns,
-    {
-      key: "actions",
-      title: "Actions",
-      type: "html",
-      sortable: false,
-      textClassName: "text-center",
-      formatter: (_value: any, original: any) => viewAction(original.id),
-    },
+    { key: "actions", title: "Actions", type: "html", sortable: false, textClassName: "text-center", formatter: (_value: any, original: any) => viewAction(original.id) },
   ];
 
   useEffect(() => {
     const userRaw = localStorage.getItem("user_data") || "{}";
-    const tenantRaw = localStorage.getItem("tenant_data") || "[]";
     const userData = JSON.parse(userRaw);
-    // const tenantData = JSON.parse(tenantRaw);
-
-    const sidebarData = getSidebar(pathname, userData);
-    setUser(userData);
-    setSidebar(sidebarData);
+    setSidebar(getSidebar(pathname, userData));
   }, [pathname]);
 
-  // ⛔ Hindari render sebelum sidebar siap
   if (!sidebar) return null;
 
   return (
@@ -158,7 +121,7 @@ export default function Page() {
         breadcrumb={breadcrumb}
         filterFields={filterFields}
         columnFormats={columnFormats}
-        apiPath={`/api/${apiPath}`}
+        apiPath={apiPath}
         pageRoute={pageRoute}
         showAddAction={true}
         showExportAction={false}

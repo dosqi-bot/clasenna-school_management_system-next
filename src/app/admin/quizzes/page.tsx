@@ -22,106 +22,33 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { MoreHorizontal } from "lucide-react";
-import { toast } from "sonner";
+import { Eye, MoreHorizontal } from "lucide-react";
 import { DefaultColumnFormat } from "@/components/dynamic-table";
-import { hasPermission } from "@/lib/permission/check";
 
 export default function Page() {
   const pathname = usePathname();
   const router = useRouter();
-
   const [sidebar, setSidebar] = useState<any>(null);
-  const [showConfirm, setShowConfirm] = useState(false);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [user, setUser] = useState({});
 
-  const handleDelete = async () => {
-    if (!selectedId) return;
-    try {
-      const res = await fetch(`${apiPath}/api/${selectedId}`, {
-        method: "DELETE",
-        credentials: "include",
-      });
-      if (!res.ok) throw new Error("Failed to delete");
-
-      const { message } = await res.json();
-      toast.success(message);
-      setTimeout(() => {
-        window.location.reload();
-      }, 1500);
-    } catch (err: any) {
-      toast.error("Delete unsuccessful!", { description: err.message });
-    } finally {
-      setShowConfirm(false);
-      setSelectedId(null);
-    }
-  };
-
+  // --- HANYA VIEW DETAIL ACTION ---
   const viewAction = (id: string) => (
-    <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" className="h-8 w-8 p-0">
-            <span className="sr-only">Open menu</span>
-            <MoreHorizontal />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuLabel>Actions</DropdownMenuLabel>
-          <DropdownMenuSeparator />
-          {hasPermission(`${apiPath}:get-all`) && (
-            <DropdownMenuItem
-              onClick={() => router.push(pageRoute.details(id))}
-            >
-              View Data
-            </DropdownMenuItem>
-          )}
-          {hasPermission(`${apiPath}:update`) && (
-            <DropdownMenuItem onClick={() => router.push(pageRoute.edit(id))}>
-              Edit Data
-            </DropdownMenuItem>
-          )}
-          {hasPermission(`${apiPath}:delete`) && (
-            <DropdownMenuItem
-              onClick={() => {
-                setSelectedId(id);
-                setShowConfirm(true);
-              }}
-            >
-              Delete Data
-            </DropdownMenuItem>
-          )}
-        </DropdownMenuContent>
-      </DropdownMenu>
-
-      <AlertDialog open={showConfirm} onOpenChange={setShowConfirm}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-            <AlertDialogDescription className="mt-4">
-              This action cannot be undone. This will permanently delete the{" "}
-              {title.toLowerCase()}.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete}>Delete</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" className="h-8 w-8 p-0">
+          <span className="sr-only">Open menu</span>
+          <MoreHorizontal className="h-4 w-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuLabel>Actions</DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        {/* Hanya opsi View, tidak ada Edit/Delete */}
+        <DropdownMenuItem onClick={() => router.push(pageRoute.details(id))}>
+          <Eye className="mr-2 h-4 w-4" /> View Details
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 
   const columnFormats: DefaultColumnFormat[] = [
@@ -132,22 +59,16 @@ export default function Page() {
       type: "html",
       sortable: false,
       textClassName: "text-center",
-      formatter: (_value: any, original: any) => viewAction(original.id),
+      formatter: (_value: any, original: any) => viewAction(original.id)
     },
   ];
 
   useEffect(() => {
     const userRaw = localStorage.getItem("user_data") || "{}";
-    const tenantRaw = localStorage.getItem("tenant_data") || "[]";
     const userData = JSON.parse(userRaw);
-    // const tenantData = JSON.parse(tenantRaw);
-
-    const sidebarData = getSidebar(pathname, userData);
-    setUser(userData);
-    setSidebar(sidebarData);
+    setSidebar(getSidebar(pathname, userData));
   }, [pathname]);
 
-  // ⛔ Hindari render sebelum sidebar siap
   if (!sidebar) return null;
 
   return (
@@ -158,9 +79,10 @@ export default function Page() {
         breadcrumb={breadcrumb}
         filterFields={filterFields}
         columnFormats={columnFormats}
-        apiPath={`/api/${apiPath}`}
+        apiPath={apiPath}
         pageRoute={pageRoute}
-        showAddAction={true}
+        // ⚠️ DISINI KITA MATIKAN TOMBOL ADD
+        showAddAction={false}
         showExportAction={false}
         showImportAction={false}
         queryWithTenandID={false}

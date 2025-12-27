@@ -1,29 +1,30 @@
 import { FilterField } from "@/components/dynamic-filter";
 import { DefaultColumnFormat } from "@/components/dynamic-table";
 
-export const title = "Learning Group";
-export const apiPath = "learning-groups";
+export const title = "Learning Group Management";
+export const apiPath = "/api/learning-groups";
+const uiPath = "/admin/learning-groups";
 
-export const breadcrumb = [{ name: "Learning Group", href: apiPath }];
+export const breadcrumb = [{ name: "Learning Groups", href: uiPath }];
 
 export const pageRoute = {
-  list: `/admin/${apiPath}`,
-  add: `/admin/${apiPath}/add`,
-  edit: (id: string) => `/admin/${apiPath}/${id}/edit`,
-  details: (id: string) => `/admin/${apiPath}/${id}`,
+  list: uiPath,
+  add: `${uiPath}/add`,
+  edit: (id: string) => `${uiPath}/${id}/edit`,
+  details: (id: string) => `${uiPath}/${id}`,
 };
 
 export const columnFormats: DefaultColumnFormat[] = [
   {
-    key: "name",
-    title: "Name",
-    type: "text",
-    sortable: true,
-    textClassName: "mx-3 text-left",
-  },
-  {
     key: "code",
     title: "Code",
+    type: "text",
+    sortable: true,
+    textClassName: "mx-3 text-left font-medium",
+  },
+  {
+    key: "name",
+    title: "Group Name",
     type: "text",
     sortable: true,
     textClassName: "mx-3 text-left",
@@ -33,108 +34,44 @@ export const columnFormats: DefaultColumnFormat[] = [
     title: "Type",
     type: "text",
     sortable: true,
-    textClassName: "mx-3 text-left",
-  },
-  {
-    key: "expires_at",
-    title: "Expires At",
-    type: "date",
-    sortable: false,
-    textClassName: "text-left",
+    textClassName: "mx-3 text-left capitalize",
   },
   {
     key: "level",
     title: "Level",
-    type: "date",
+    type: "number",
     sortable: true,
-    textClassName: "mx-3 text-left",
+    textClassName: "mx-3 text-center",
   },
   {
-    key: "major",
-    title: "Major",
+    key: "institution_name", // Virtual key for display
+    title: "Institution",
     type: "text",
-    sortable: true,
+    sortable: false,
     textClassName: "mx-3 text-left",
-  },
-  {
-    key: "departement",
-    title: "Department",
-    type: "text",
-    sortable: true,
-    textClassName: "mx-3 text-left",
-  },
-  {
-    key: "academic_year",
-    title: "Academic Year",
-    type: "text",
-    sortable: true,
-    textClassName: "mx-3 text-left",
+    formatter: (_val: any, row: any) => row.institution?.name || "-",
   },
   {
     key: "is_active",
-    title: "Is Active",
+    title: "Active",
     type: "text",
     sortable: true,
-    textClassName: "mx-3 text-left",
-  },
-  {
-    key: "deleted",
-    title: "Deleted",
-    type: "text",
-    sortable: true,
-    textClassName: "mx-3 text-left",
-  },
-  {
-    key: "institution_id",
-    title: "Institution Id",
-    type: "text",
-    sortable: true,
-    textClassName: "mx-3 text-left",
-  },
-  {
-    key: "created_at",
-    title: "Created At",
-    type: "date",
-    sortable: true,
-    textClassName: "mx-3 text-left",
-  },
-  {
-    key: "update_at",
-    title: "Update At",
-    type: "date",
-    sortable: true,
-    textClassName: "mx-3 text-left",
+    textClassName: "text-center",
+    formatter: (val: boolean) => val ? "Yes" : "No",
   },
 ];
 
 export const filterFields: FilterField[] = [
   {
-    key: "users.name.ilike",
+    key: "name.ilike",
     label: "Name",
     type: "text",
-    placeholder: "Search by name",
+    placeholder: "Search name",
   },
   {
-    key: "email.ilike",
-    label: "Email",
+    key: "code.ilike",
+    label: "Code",
     type: "text",
-    placeholder: "Search by email",
-  },
-  {
-    key: "roles.name.ilike",
-    label: "Role Name",
-    type: "text",
-    placeholder: "Search by role",
-  },
-  {
-    key: "tenants.name.ilike",
-    label: "Tenant Name",
-    type: "text",
-    placeholder: "Search by tenant",
-  },
-  {
-    key: "created_at",
-    label: "Created At",
-    type: "date",
+    placeholder: "Search code",
   },
 ];
