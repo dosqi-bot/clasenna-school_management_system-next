@@ -1,30 +1,23 @@
 import { NextResponse } from "next/server";
 
-// Helper untuk konfigurasi backend
-const getBackendConfig = (req: Request) => {
-  const authHeader = req.headers.get("Authorization");
-  const baseUrl = process.env.NEXT_PUBLIC_API_URL;
-  return { authHeader, baseUrl };
+// Definisikan tipe params sebagai Promise
+type Props = {
+  params: Promise<{ id: string }>;
 };
 
-// 1. GET DETAIL (Untuk Form Edit)
-export async function GET(
-  req: Request,
-  { params }: { params: { id: string } }
-) {
+// 1. GET DETAIL
+export async function GET(req: Request, props: Props) {
   try {
-    const { authHeader, baseUrl } = getBackendConfig(req);
-    const id = params.id; 
+    const params = await props.params; // <--- WAJIB DI-AWAIT
+    const authHeader = req.headers.get("Authorization");
+    const baseUrl = process.env.NEXT_PUBLIC_API_URL;
 
-    if (!baseUrl) return NextResponse.json({ message: "API URL not set" }, { status: 500 });
-
-    const res = await fetch(`${baseUrl}/institutions/${id}`, {
-      method: "GET",
+    const res = await fetch(`${baseUrl}/institutions/${params.id}`, { // Pakai params.id setelah await
       headers: {
         "Content-Type": "application/json",
-        "Authorization": authHeader || "",
+        Authorization: authHeader || "",
       },
-      cache: "no-store"
+      cache: "no-store",
     });
 
     const json = await res.json();
@@ -34,52 +27,41 @@ export async function GET(
   }
 }
 
-// 2. PUT (Untuk Update/Edit User)
-export async function PUT(
-  req: Request,
-  { params }: { params: { id: string } }
-) {
+// 2. PUT UPDATE
+export async function PUT(req: Request, props: Props) {
   try {
-    const { authHeader, baseUrl } = getBackendConfig(req);
-    const id = params.id;
-    
-    const formData = await req.formData();
+    const params = await props.params; // <--- WAJIB DI-AWAIT
+    const body = await req.json();
+    const authHeader = req.headers.get("Authorization");
+    const baseUrl = process.env.NEXT_PUBLIC_API_URL;
 
-    const res = await fetch(`${baseUrl}/institutions/${id}`, {
-      method: "PUT", 
+    const res = await fetch(`${baseUrl}/institutions/${params.id}`, {
+      method: "PUT",
       headers: {
-        "Authorization": authHeader || "",
+        "Content-Type": "application/json",
+        Authorization: authHeader || "",
       },
-      body: formData,
+      body: JSON.stringify(body),
     });
 
-    let json;
-    try {
-       json = await res.json();
-    } catch (e) {
-       json = { message: "Success/Error without JSON" };
-    }
-
+    const json = await res.json();
     return NextResponse.json(json, { status: res.status });
   } catch (err: any) {
     return NextResponse.json({ message: err.message }, { status: 500 });
   }
 }
 
-// 3. DELETE (Untuk Hapus User)
-export async function DELETE(
-  req: Request,
-  { params }: { params: { id: string } }
-) {
+// 3. DELETE
+export async function DELETE(req: Request, props: Props) {
   try {
-    const { authHeader, baseUrl } = getBackendConfig(req);
-    const id = params.id;
+    const params = await props.params; // <--- WAJIB DI-AWAIT
+    const authHeader = req.headers.get("Authorization");
+    const baseUrl = process.env.NEXT_PUBLIC_API_URL;
 
-    const res = await fetch(`${baseUrl}/institutions/${id}`, {
+    const res = await fetch(`${baseUrl}/institutions/${params.id}`, {
       method: "DELETE",
       headers: {
-        "Content-Type": "application/json",
-        "Authorization": authHeader || "",
+        Authorization: authHeader || "",
       },
     });
 

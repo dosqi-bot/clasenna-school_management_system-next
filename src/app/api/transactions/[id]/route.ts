@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
 
-// 1. GET DETAIL (Untuk menampilkan data saat halaman Edit dibuka)
-export async function GET(
-  req: Request,
-  { params }: { params: { id: string } }
-) {
+type Props = {
+  params: Promise<{ id: string }>;
+};
+
+export async function GET(req: Request, props: Props) {
   try {
+    const params = await props.params;
     const authHeader = req.headers.get("Authorization");
     const baseUrl = process.env.NEXT_PUBLIC_API_URL;
 
@@ -28,9 +29,10 @@ export async function GET(
 // 2. PUT UPDATE (Untuk menyimpan perubahan Edit)
 export async function PUT(
   req: Request,
-  { params }: { params: { id: string } }
+  props: Props
 ) {
   try {
+    const params = await props.params;
     const body = await req.json();
     const authHeader = req.headers.get("Authorization");
     const baseUrl = process.env.NEXT_PUBLIC_API_URL;
@@ -55,9 +57,10 @@ export async function PUT(
 // 3. DELETE (Untuk menghapus data)
 export async function DELETE(
   req: Request,
-  { params }: { params: { id: string } }
+  props: Props
 ) {
   try {
+    const params = await props.params;
     const authHeader = req.headers.get("Authorization");
     const baseUrl = process.env.NEXT_PUBLIC_API_URL;
 

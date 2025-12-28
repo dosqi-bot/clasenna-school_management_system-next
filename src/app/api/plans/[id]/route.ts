@@ -1,7 +1,12 @@
 import { NextResponse } from "next/server";
 
-export async function GET(req: Request, { params }: { params: { id: string } }) {
+type Props = {
+  params: Promise<{ id: string }>;
+};
+
+export async function GET(req: Request, props: Props) {
   try {
+    const params = await props.params;
     const authHeader = req.headers.get("Authorization");
     const baseUrl = process.env.NEXT_PUBLIC_API_URL;
 
@@ -15,8 +20,9 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
   }
 }
 
-export async function PUT(req: Request, { params }: { params: { id: string } }) {
+export async function PUT(req: Request, props: Props) {
   try {
+    const params = await props.params;
     const body = await req.json();
     const authHeader = req.headers.get("Authorization");
     const baseUrl = process.env.NEXT_PUBLIC_API_URL;
@@ -33,8 +39,9 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
   }
 }
 
-export async function DELETE(req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(req: Request, props: Props) {
   try {
+    const params = await props.params;
     const authHeader = req.headers.get("Authorization");
     const baseUrl = process.env.NEXT_PUBLIC_API_URL;
 

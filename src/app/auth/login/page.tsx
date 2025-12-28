@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { LoginForm } from "./components/login-form";
 import { loginHandler } from "./handler";
-import Cookies from "js-cookie";
+import Cookies from "js-cookie"; // Pastikan library ini terinstall (npm install js-cookie)
 
 export default function Page() {
   const router = useRouter();
@@ -33,7 +33,15 @@ export default function Page() {
         throw new Error("Token tidak ditemukan dalam respon server.");
       }
 
+      // 1. Simpan ke LocalStorage (Untuk kebutuhan data user di browser)
       localStorage.setItem("user_data", JSON.stringify(data));
+
+      // 2. [WAJIB] Simpan Token ke COOKIE (Agar Middleware bisa baca)
+      // "expires: 1" artinya expired dalam 1 hari. Sesuaikan jika butuh lebih lama.
+      Cookies.set("token", token, { expires: 1, path: "/" });
+
+      // Opsi Alternatif jika Cookies.set gagal (Native JS):
+      // document.cookie = `token=${token}; path=/; max-age=86400; SameSite=Lax`;
 
       if (rememberMe) {
         localStorage.setItem("remember_me", "true");
@@ -42,8 +50,11 @@ export default function Page() {
       }
 
       toast.success("Login Berhasil!");
-      router.push("/admin/users");
-      router.refresh();
+
+      // Redirect ke Dashboard (umumnya dashboard, bukan users)
+      router.push("/admin");
+      router.refresh(); // Refresh agar layout server component mendeteksi cookie baru
+
     } catch (err: any) {
       console.error("Login Error:", err);
       toast.error("Login Gagal!", { description: err.message });

@@ -22,7 +22,7 @@ export const columnFormats: DefaultColumnFormat[] = [
     type: "text",
     sortable: false, // Sort false karena data nested
     textClassName: "mx-3 text-left font-medium",
-    // Formatter: Ambil nested object, jika kosong return "-"
+
     formatter: (_value: any, row: any) => row.institution?.name || "-",
   },
   // 2. KOLOM PLAN (Relasi)

@@ -7,12 +7,13 @@ const getBackendConfig = (req: Request) => {
   return { authHeader, baseUrl };
 };
 
-// 1. GET DETAIL (Untuk Form Edit)
-export async function GET(
-  req: Request,
-  { params }: { params: { id: string } }
-) {
+type Props = {
+  params: Promise<{ id: string }>;
+};
+
+export async function GET(req: Request, props: Props) {
   try {
+    const params = await props.params;
     const { authHeader, baseUrl } = getBackendConfig(req);
     const id = params.id; 
 
@@ -37,9 +38,10 @@ export async function GET(
 // 2. PUT (Untuk Update/Edit User)
 export async function PUT(
   req: Request,
-  { params }: { params: { id: string } }
+  props: Props
 ) {
   try {
+    const params = await props.params;
     const { authHeader, baseUrl } = getBackendConfig(req);
     const id = params.id;
     
@@ -69,9 +71,10 @@ export async function PUT(
 // 3. DELETE (Untuk Hapus User)
 export async function DELETE(
   req: Request,
-  { params }: { params: { id: string } }
+  props: Props
 ) {
   try {
+    const params = await props.params;
     const { authHeader, baseUrl } = getBackendConfig(req);
     const id = params.id;
 

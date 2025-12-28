@@ -50,7 +50,7 @@ export default function DetailFormPage() {
     const tenantRaw = localStorage.getItem("tenant_data") || "[]";
     const userData = JSON.parse(userRaw);
     const tenantData = JSON.parse(tenantRaw);
-    const sidebarData = getSidebar(apiPath, userData, tenantData);
+    const sidebarData = getSidebar(apiPath, userData);
 
     setSidebar(sidebarData);
 
