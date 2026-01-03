@@ -1,5 +1,6 @@
 import { FilterField } from "@/components/dynamic-filter";
 import { DefaultColumnFormat } from "@/components/dynamic-table";
+import { toTitleCase } from "@/lib/helper";
 
 export const title = "User Management";
 
@@ -27,6 +28,7 @@ export const columnFormats: DefaultColumnFormat[] = [
     type: "text",
     sortable: true,
     textClassName: "mx-3 text-left",
+    formatter: (val: string) => toTitleCase(val) || "-",
   },
   {
     key: "email",

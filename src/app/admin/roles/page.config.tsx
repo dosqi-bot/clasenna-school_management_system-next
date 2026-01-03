@@ -1,70 +1,44 @@
 import { FilterField } from "@/components/dynamic-filter";
 import { DefaultColumnFormat } from "@/components/dynamic-table";
+import { toTitleCase } from "@/lib/helper";
 
 export const title = "Role Management";
-export const apiPath = "roles";
+export const apiPath = "/api/roles";
+export const permissionApiPath = "/api/permissions"; // Path untuk ambil master data
+const uiPath = "/admin/roles";
 
-export const breadcrumb = [{ name: "Role Management", href: apiPath }];
+export const breadcrumb = [{ name: "Roles", href: uiPath }];
 
 export const pageRoute = {
-  list: `/admin/${apiPath}`,
-  add: `/admin/${apiPath}/add`,
-  edit: (id: string) => `/admin/${apiPath}/${id}/edit`,
-  details: (id: string) => `/admin/${apiPath}/${id}`,
+  list: uiPath,
+  add: `${uiPath}/add`,
+  edit: (id: string) => `${uiPath}/${id}/edit`,
+  details: (id: string) => `${uiPath}/${id}`,
 };
 
 export const columnFormats: DefaultColumnFormat[] = [
   {
     key: "name",
-    title: "Name",
+    title: "Role Name",
     type: "text",
     sortable: true,
-    textClassName: "mx-3 text-left",
+    textClassName: "mx-3 text-left font-medium",
+    formatter: (val: string) => toTitleCase(val) || "-",
   },
   {
     key: "description",
-    title: "Desc",
+    title: "Description",
     type: "text",
     sortable: true,
-    textClassName: "mx-3 text-left",
-  },
-  {
-    key: "created_at",
-    title: "Created At",
-    type: "date",
-    sortable: true,
-    textClassName: "mx-3 text-left",
+    textClassName: "mx-3 text-left text-xs text-gray-500 truncate max-w-xs",
   },
 ];
 
 export const filterFields: FilterField[] = [
   {
-    key: "users.name.ilike",
+    key: "name.ilike",
     label: "Name",
     type: "text",
-    placeholder: "Search by name",
-  },
-  {
-    key: "email.ilike",
-    label: "Email",
-    type: "text",
-    placeholder: "Search by email",
-  },
-  {
-    key: "roles.name.ilike",
-    label: "Role Name",
-    type: "text",
-    placeholder: "Search by role",
-  },
-  {
-    key: "tenants.name.ilike",
-    label: "Tenant Name",
-    type: "text",
-    placeholder: "Search by tenant",
-  },
-  {
-    key: "created_at",
-    label: "Created At",
-    type: "date",
+    placeholder: "Search role name",
   },
 ];

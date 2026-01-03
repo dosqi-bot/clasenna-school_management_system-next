@@ -1,5 +1,6 @@
 import { FilterField } from "@/components/dynamic-filter";
 import { DefaultColumnFormat } from "@/components/dynamic-table";
+import { toTitleCase } from "@/lib/helper";
 
 export const title = "Subscription Management";
 export const apiPath = "/api/subscriptions"; // API Route Next.js
@@ -15,15 +16,14 @@ export const pageRoute = {
 };
 
 export const columnFormats: DefaultColumnFormat[] = [
-  // 1. KOLOM INSTITUTION (Relasi)
+  // 1. KOLOM INSTITUTION (Rela
   {
     key: "institution_name", // Key virtual (tidak harus sama dengan db)
     title: "Institution",
     type: "text",
     sortable: false, // Sort false karena data nested
     textClassName: "mx-3 text-left font-medium",
-
-    formatter: (_value: any, row: any) => row.institution?.name || "-",
+    formatter: (val: any) => toTitleCase(val) || "-",
   },
   // 2. KOLOM PLAN (Relasi)
   {
@@ -32,7 +32,7 @@ export const columnFormats: DefaultColumnFormat[] = [
     type: "text",
     sortable: false,
     textClassName: "mx-3 text-left",
-    formatter: (_value: any, row: any) => row.plan?.name || "-",
+    formatter: (val: any) => toTitleCase(val) || "-",
   },
   {
     key: "start_date",

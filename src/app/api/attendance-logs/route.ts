@@ -1,0 +1,39 @@
+import { NextResponse } from "next/server";
+
+export async function GET(req: Request) {
+  try {
+    const url = new URL(req.url);
+    const searchParams = url.search;
+    const authHeader = req.headers.get("Authorization");
+    const baseUrl = process.env.NEXT_PUBLIC_API_URL;
+
+    const res = await fetch(`${baseUrl}/attendance-logs${searchParams}`, {
+      method: "GET",
+      headers: { "Content-Type": "application/json", "Authorization": authHeader || "" },
+      cache: "no-store",
+    });
+    const json = await res.json();
+    return NextResponse.json(json, { status: res.status });
+  } catch (err: any) {
+    return NextResponse.json({ message: err.message }, { status: 500 });
+  }
+}
+
+export async function POST(req: Request) {
+  try {
+    const body = await req.json();
+    const authHeader = req.headers.get("Authorization");
+    const baseUrl = process.env.NEXT_PUBLIC_API_URL;
+    const targetUrl = `${baseUrl}/attendance-logs/scan-qr`;
+
+    const res = await fetch(targetUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": authHeader || "" },
+      body: JSON.stringify(body),
+    });
+    const json = await res.json();
+    return NextResponse.json(json, { status: res.status });
+  } catch (err: any) {
+    return NextResponse.json({ message: err.message }, { status: 500 });
+  }
+}

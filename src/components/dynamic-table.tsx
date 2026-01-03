@@ -79,13 +79,13 @@ export interface DefaultColumnFormat {
   textClassName?: string;
   width?: number;
   type:
-    | "text"
-    | "date"
-    | "number"
-    | "link"
-    | "currency"
-    | "percentage"
-    | "html";
+  | "text"
+  | "date"
+  | "number"
+  | "link"
+  | "currency"
+  | "percentage"
+  | "html";
   href?: string;
   formatter?: (value: any, row: Record<string, any>) => React.ReactNode;
   dateFormat?: string;
@@ -264,7 +264,7 @@ export function DynamicTable({
             </Button>
           )}
 
-          {showExportAction && (
+          {/* {showExportAction && (
             <Button>
               <Upload strokeWidth={3} /> Export
             </Button>
@@ -274,7 +274,7 @@ export function DynamicTable({
             <Button>
               <Download strokeWidth={3} /> Import
             </Button>
-          )}
+          )} */}
         </div>
         {/* Filter Table */}
         <div className="flex flex-wrap items-center gap-2 ml-auto">
@@ -349,9 +349,9 @@ export function DynamicTable({
                       {header.isPlaceholder
                         ? null
                         : flexRender(
-                            header.column.columnDef.header,
-                            header.getContext()
-                          )}
+                          header.column.columnDef.header,
+                          header.getContext()
+                        )}
                     </TableHead>
                   );
                 })}

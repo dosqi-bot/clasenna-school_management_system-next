@@ -81,7 +81,6 @@ export default function Page() {
         columnFormats={columnFormats}
         apiPath={apiPath}
         pageRoute={pageRoute}
-        // ⚠️ DISINI KITA MATIKAN TOMBOL ADD
         showAddAction={false}
         showExportAction={false}
         showImportAction={false}

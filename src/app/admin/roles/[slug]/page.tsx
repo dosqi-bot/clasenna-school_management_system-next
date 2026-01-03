@@ -1,77 +1,75 @@
 "use client";
 
+import { useEffect, useState } from "react";
+import { useParams } from "next/navigation"; // ✅ Pakai ini biar aman di Next 15
 import { SidebarProvider } from "@/components/ui/sidebar";
 import PageForm from "../components/page-form";
 import { AppSidebar } from "@/components/app-sidebar";
-import { getSidebar } from "../../page.config";
 import { apiPath, breadcrumb, pageRoute, title } from "../page.config";
-import { useEffect, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { getSidebar } from "../../page.config";
+import { Loader2 } from "lucide-react";
 
-export default function DetailFormPage() {
+export default function DetailPage() {
+  const params = useParams(); // Ambil parameter URL
+  const id = params?.slug as string;
+
   const [sidebar, setSidebar] = useState<any>(null);
-  const params = useParams();
-  const router = useRouter();
-  const slug = Array.isArray(params.slug) ? params.slug[0] : params.slug;
+  const [data, setData] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
 
-  const [dataInput, setDataInput] = useState();
-
-  const fetchDataByID = async (id: any) => {
-    try {
-      const res = await fetch(`${apiPath}/api/${id}`, {
-        method: "GET",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-      });
-
-      if (res.status === 401) {
-        toast.error("Session expired. Please log in again.");
-        router.push("/auth/login");
-        return;
-      }
-
-      if (res.status === 403) {
-        toast.error("You do not have permission to access this resource.");
-        return;
-      }
-
-      if (!res.ok) throw new Error("Fetch failure");
-
-      const { data } = await res.json();
-      if (data) setDataInput(data);
-    } catch (error) {
-      console.error("Error fetching data:", error);
-    }
-  };
-
+  // 1. Setup Sidebar
   useEffect(() => {
     const userRaw = localStorage.getItem("user_data") || "{}";
-    const tenantRaw = localStorage.getItem("tenant_data") || "[]";
     const userData = JSON.parse(userRaw);
-    const tenantData = JSON.parse(tenantRaw);
-    const sidebarData = getSidebar(apiPath, userData);
-
-    setSidebar(sidebarData);
-
-    if (slug) {
-      fetchDataByID(slug);
-    }
+    setSidebar(getSidebar(apiPath, userData));
   }, []);
 
-  // ⛔ Hindari render sebelum sidebar siap
+  // 2. Fetch Data Role Detail
+  useEffect(() => {
+    if (!id) return;
+    const fetchData = async () => {
+      try {
+        const tokenRaw = localStorage.getItem("user_data");
+        const token = tokenRaw ? JSON.parse(tokenRaw).token : "";
+
+        // Fetch ke API Role Detail
+        const res = await fetch(`${apiPath}/${id}`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        const json = await res.json();
+
+        if (json.data) {
+          setData(json.data);
+        }
+      } catch (error) {
+        console.error("Failed to fetch detail", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchData();
+  }, [id]);
+
   if (!sidebar) return null;
+
+  if (loading) {
+    return (
+      <div className="flex h-screen items-center justify-center">
+        <Loader2 className="animate-spin h-8 w-8 text-gray-500" />
+      </div>
+    );
+  }
 
   return (
     <SidebarProvider>
       <AppSidebar sidebar={sidebar} />
       <PageForm
-        isDetail
-        id={slug}
-        defaultValues={dataInput}
+        id={id}
+        defaultValues={data} // Masukkan data ke form
+        isDetail={true} // Mode Read Only
         breadcrumb={[
           ...breadcrumb,
-          { name: `Detail ${title}`, href: pageRoute.details(slug ?? "") },
+          { name: `Detail ${title}`, href: pageRoute.details(id) }
         ]}
       />
     </SidebarProvider>

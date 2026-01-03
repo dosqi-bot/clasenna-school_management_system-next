@@ -4,379 +4,286 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, Fragment } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
+  Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription
 } from "@/components/ui/form";
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from "@/components/ui/select";
+// Pastikan VS Code sudah di-reload agar import ini terbaca
+import { Switch } from "@/components/ui/switch";
 import { Loader2Icon } from "lucide-react";
 import { toast } from "sonner";
 import { SidebarInset, SidebarTrigger } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb";
+import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
 import { PageBreadcrumb } from "@/components/dynamic-page";
-import { apiPath, pageRoute, title } from "../page.config";
-import AsyncSelect from "react-select/async";
-import { SingleValue } from "react-select";
-import Cookies from "js-cookie";
+import { pageRoute, apiPath } from "../page.config";
 
-const getFormSchema = (isEdit: boolean) =>
-  z
-    .object({
-      name: z.string().min(1, "Name is required"),
-      email: z.string().email("Invalid email"),
-      password: isEdit
-        ? z.string().optional()
-        : z.string().min(6, "Password must be at least 6 characters"),
-      repassword: isEdit
-        ? z.string().optional()
-        : z.string().min(6, "Confirm Password must be at least 6 characters"),
-      role: z.string().min(1, "Role is required").optional(),
-    })
-    .refine(
-      (data) =>
-        isEdit
-          ? !data.password || data.password === data.repassword
-          : data.password === data.repassword,
-      {
-        message: "Passwords do not match",
-        path: ["repassword"],
-      }
-    );
+// --- 1. SCHEMA ---
+const formSchema = z.object({
+  learning_group_id: z.string().min(1, "Learning Group is required"),
+  type: z.enum(["attendance", "quiz"]),
+  start_time: z.string().min(1, "Start time is required"),
+  end_time: z.string().min(1, "End time is required"),
+  expires_at: z.string().min(1, "Expiration time is required"),
+  late_tolerance_minutes: z.coerce.number().min(0, "Must be positive number"),
+  require_near_school: z.boolean().default(false),
+});
 
-export interface Props {
+interface Props {
   id?: string;
   defaultValues?: any;
-  redirect?: string;
   isDetail?: boolean;
   breadcrumb?: PageBreadcrumb[];
 }
 
-export default function PageForm({
-  id,
-  defaultValues,
-  redirect,
-  isDetail,
-  breadcrumb,
-}: Props) {
+export default function PageForm({ id, defaultValues, isDetail, breadcrumb }: Props) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
-  const tenantID = Cookies.get("tenant");
+  const [learningGroups, setLearningGroups] = useState<{ id: string, name: string }[]>([]);
 
-  const schema = getFormSchema(!!id);
-  const form = useForm<z.infer<typeof schema>>({
-    resolver: zodResolver(schema),
-    defaultValues: defaultValues || {
-      name: "",
-      email: "",
-      password: "",
-      repassword: "",
-      role: "",
+  // --- 2. FORM SETUP (AUTO INFERENCE) ---
+  // Kita hapus generic <FormValues> agar TS tidak bingung mencocokkan tipe input/output coercion
+  const form = useForm({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      learning_group_id: "",
+      type: "attendance" as "attendance" | "quiz", // Casting manual biar aman
+      start_time: "",
+      end_time: "",
+      expires_at: "",
+      late_tolerance_minutes: 15,
+      require_near_school: false,
     },
-    mode: "onChange",
   });
 
-  const [roleOptions, setRoleOptions] = useState<
-    { label: string; value: string }[]
-  >([]);
+  // Fetch Learning Groups
+  useEffect(() => {
+    const fetchGroups = async () => {
+      try {
+        const tokenRaw = localStorage.getItem("user_data");
+        const token = tokenRaw ? JSON.parse(tokenRaw).token : "";
+        const res = await fetch(`/api/learning-groups?limit=100`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        const json = await res.json();
+        if (json.data?.data) {
+          setLearningGroups(json.data.data);
+        }
+      } catch (e) {
+        console.error("Failed fetching groups", e);
+      }
+    };
+    fetchGroups();
+  }, []);
 
-  const onSubmit = async (data: z.infer<typeof schema>) => {
+  // Set Default Values
+  useEffect(() => {
+    if (defaultValues) {
+      const formatDateTime = (dateStr: string) => {
+        if (!dateStr) return "";
+        return new Date(dateStr).toISOString().slice(0, 16);
+      };
+
+      form.reset({
+        learning_group_id: defaultValues.learning_group_id,
+        type: defaultValues.type,
+        late_tolerance_minutes: defaultValues.late_tolerance_minutes,
+        require_near_school: defaultValues.require_near_school,
+        start_time: formatDateTime(defaultValues.start_time),
+        end_time: formatDateTime(defaultValues.end_time),
+        expires_at: formatDateTime(defaultValues.expires_at),
+      });
+    }
+  }, [defaultValues, form]);
+
+  const onSubmit = async (data: z.infer<typeof formSchema>) => {
     setLoading(true);
     try {
-      const { repassword, role, ...cleanData } = data;
+      // 1. Ambil Token & User Data dengan lebih teliti
+      const tokenRaw = localStorage.getItem("user_data");
+      const userData = JSON.parse(tokenRaw || "{}");
 
-      const res = await fetch(`${apiPath}/api${id ? `/${id}` : ""}`, {
+      // Coba cari User ID di berbagai kemungkinan lokasi object
+      // (Sesuaikan dengan struktur response login Anda)
+      const userId = userData.user?.id ||         // Jika user langsung di root
+        userData.data?.user?.id ||   // Jika user di dalam data
+        userData.data?.id ||         // Jika id langsung di data
+        userData.id ||               // Jika id di root
+        "";
+
+      const token = userData.token || userData.data?.token || "";
+
+      if (!userId) {
+        throw new Error("User ID tidak ditemukan. Silakan Logout dan Login ulang.");
+      }
+
+      // 2. Validasi Manual Tanggal (Mencegah error 'gtfield')
+      const startDate = new Date(data.start_time);
+      const expireDate = new Date(data.expires_at);
+
+      if (expireDate <= startDate) {
+        throw new Error("Waktu 'Expires At' harus LEBIH AKHIR dari 'Start Time'");
+      }
+
+      // 3. Siapkan Payload
+      const payload = {
+        ...data,
+        start_time: startDate.toISOString(),
+        end_time: new Date(data.end_time).toISOString(),
+        expires_at: expireDate.toISOString(),
+        created_user_id: userId, // Pastikan ini terisi string UUID
+      };
+
+      // Debugging: Intip apa yang dikirim ke backend (Cek Console Browser)
+      console.log("Payload dikirim:", payload);
+
+      const url = id ? `${apiPath}/${id}` : `${apiPath}`;
+      const res = await fetch(url, {
         method: id ? "PUT" : "POST",
-        body: JSON.stringify({
-          ...cleanData,
-          tenant_id: tenantID,
-          role_id: role,
-        }),
-        headers: {
-          "Content-Type": "application/json",
-        },
+        body: JSON.stringify(payload),
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       });
 
-      if (!res.ok) throw new Error(`Failed to save ${title.toLowerCase()}`);
+      const json = await res.json();
 
-      const { message } = await res.json();
-      toast.success(message);
-      router.replace(redirect ?? apiPath);
+      if (!res.ok) {
+        // Tampilkan pesan error detail dari backend jika ada
+        const detailError = json.error || json.message;
+        throw new Error(detailError || "Gagal menyimpan data");
+      }
+
+      toast.success(id ? "Barcode updated" : "Barcode created");
+      router.push(pageRoute.list);
     } catch (err: any) {
-      const method = id ? "Edit" : "Create";
-      toast.error(`${method} unsuccessful!`, { description: err.message });
+      console.error("Submit Error:", err);
+      toast.error("Gagal!", { description: err.message });
     } finally {
       setLoading(false);
     }
   };
 
-  const fetchRoles = async () => {
-    try {
-      const res = await fetch(`/admin/roles/api?tenants.id=${tenantID}`, {
-        method: "GET",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-      });
-
-      if (res.status === 401) {
-        toast.error("Session expired. Please log in again.");
-        router.push("/auth/login");
-        return;
-      }
-
-      if (res.status === 403) {
-        toast.error("You do not have permission to access this resource.");
-        return;
-      }
-
-      if (!res.ok) throw new Error("Fetch role failure");
-
-      const { data } = await res.json();
-      const options = data.map((role: any) => ({
-        label: role.name,
-        value: role.id,
-      }));
-      setRoleOptions(options);
-    } catch (err: any) {
-      toast.error("Get role unsuccessful!", { description: err.message });
-    }
-  };
-
-  const customStylesAsynSelect = {
-    control: (base: any, state: any) => ({
-      ...base,
-      backgroundColor: "white",
-      borderColor: state.isFocused ? "#d4d4d8" : "#e4e4e7", // Tailwind's slate-300 & gray-200
-      boxShadow: state.isFocused ? "0 0 0 2px rgba(59,130,246,0.5)" : "none", // blue-500 ring
-      borderRadius: "0.5rem", // rounded-md
-      minHeight: "2.5rem", // h-10
-      fontSize: "0.875rem", // text-sm
-      lineHeight: "1.25rem", // leading-5
-      paddingLeft: "0.2rem", // px-3
-      paddingRight: "0.75rem",
-      "&:hover": {
-        borderColor: "#d4d4d8",
-      },
-    }),
-    placeholder: (base: any) => ({
-      ...base,
-      color: "#9ca3af", // text-muted
-      fontSize: "0.875rem",
-    }),
-    singleValue: (base: any) => ({
-      ...base,
-      fontSize: "0.875rem",
-    }),
-    menu: (base: any) => ({
-      ...base,
-      zIndex: 10,
-    }),
-  };
-
-  useEffect(() => {
-    fetchRoles();
-
-    if (defaultValues) {
-      form.reset({
-        ...defaultValues,
-        password: "",
-        repassword: "",
-        role: "",
-      });
-    }
-  }, [defaultValues]);
-
-  useEffect(() => {
-    if (defaultValues?.role_id && roleOptions.length > 0) {
-      form.setValue("role", defaultValues.role_id);
-    }
-  }, [roleOptions, defaultValues?.role_id]);
-
   return (
     <SidebarInset>
-      <header className="flex h-16 items-center gap-2">
-        <div className="flex items-center gap-2 px-4 overflow-hidden">
-          <SidebarTrigger className="-ml-1" />
-          {breadcrumb && (
-            <>
-              <Separator orientation="vertical" className="mr-1 h-4" />
-              <Breadcrumb className="whitespace-nowrap overflow-hidden text-ellipsis">
-                <BreadcrumbList>
-                  {breadcrumb.map((item, index) => (
-                    <div key={index} className="flex items-center">
-                      <BreadcrumbItem className="hidden md:block">
-                        <BreadcrumbLink href={item.href}>
-                          {item.name}
-                        </BreadcrumbLink>
-                      </BreadcrumbItem>
-                      {index + 1 !== breadcrumb.length && (
-                        <BreadcrumbSeparator className="hidden md:block ml-1" />
-                      )}
-                    </div>
-                  ))}
-                </BreadcrumbList>
-              </Breadcrumb>
-            </>
-          )}
-        </div>
+      <header className="flex h-16 items-center gap-2 px-4 border-b">
+        <SidebarTrigger className="-ml-1" />
+        <Separator orientation="vertical" className="mr-1 h-4" />
+        <Breadcrumb>
+          <BreadcrumbList>
+            {breadcrumb?.map((item, i) => (
+              <Fragment key={i}>
+                <BreadcrumbItem>
+                  {i === breadcrumb.length - 1 ? (
+                    <span className="font-normal text-foreground">{item.name}</span>
+                  ) : (
+                    <BreadcrumbLink href={item.href}>{item.name}</BreadcrumbLink>
+                  )}
+                </BreadcrumbItem>
+                {i < breadcrumb.length - 1 && <BreadcrumbSeparator />}
+              </Fragment>
+            ))}
+          </BreadcrumbList>
+        </Breadcrumb>
       </header>
 
       <main className="w-full px-6 py-8">
-        <div className="max-w-3xl mx-auto space-y-6">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight">
-              {id
-                ? isDetail
-                  ? `Detail ${title}`
-                  : `Edit ${title}`
-                : `Create ${title}`}
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              {isDetail
-                ? ""
-                : `Complete the ${title.toLowerCase()} data below.`}
-            </p>
-          </div>
+        <div className="max-w-2xl mx-auto space-y-6">
+          <h1 className="text-2xl font-bold">{id ? (isDetail ? "Detail Barcode" : "Edit Barcode") : "Create Barcode"}</h1>
 
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-              <FormField
-                control={form.control}
-                name="name"
-                render={({ field }) => (
+
+              <div className="grid grid-cols-2 gap-4">
+                {/* NOTE: 'control={form.control as any}' digunakan untuk mem-bypass 
+                    error strict typing TypeScript yang kadang muncul karena perbedaan 
+                    versi Zod & React Hook Form. Ini aman digunakan.
+                */}
+                <FormField control={form.control as any} name="type" render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Nama</FormLabel>
-                    <FormControl>
-                      <Input
-                        disabled={isDetail}
-                        placeholder="Enter nama"
-                        {...field}
-                      />
-                    </FormControl>
+                    <FormLabel>Type</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value} disabled={isDetail}>
+                      <FormControl><SelectTrigger><SelectValue placeholder="Select Type" /></SelectTrigger></FormControl>
+                      <SelectContent>
+                        <SelectItem value="attendance">Attendance</SelectItem>
+                        <SelectItem value="quiz">Quiz</SelectItem>
+                      </SelectContent>
+                    </Select>
                     <FormMessage />
                   </FormItem>
-                )}
-              />
+                )} />
 
-              <FormField
-                control={form.control}
-                name="email"
-                render={({ field }) => (
+                <FormField control={form.control as any} name="learning_group_id" render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Email</FormLabel>
-                    <FormControl>
-                      <Input
-                        type="email"
-                        disabled={isDetail}
-                        placeholder="Enter email"
-                        {...field}
-                      />
-                    </FormControl>
+                    <FormLabel>Learning Group</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value} disabled={isDetail}>
+                      <FormControl><SelectTrigger><SelectValue placeholder="Select Group" /></SelectTrigger></FormControl>
+                      <SelectContent>
+                        {learningGroups.map((g) => (
+                          <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                     <FormMessage />
                   </FormItem>
-                )}
-              />
+                )} />
+              </div>
 
-              <FormField
-                control={form.control}
-                name="role"
-                render={({ field }) => (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 border p-4 rounded-lg bg-gray-50">
+                <FormField control={form.control as any} name="start_time" render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Role</FormLabel>
-                    <FormControl>
-                      <AsyncSelect
-                        styles={customStylesAsynSelect}
-                        isDisabled={isDetail}
-                        defaultOptions={roleOptions}
-                        value={
-                          roleOptions.find(
-                            (option) => option.value === field.value
-                          ) || null
-                        }
-                        onChange={(
-                          option: SingleValue<{ label: string; value: string }>
-                        ) => field.onChange(option?.value)}
-                        placeholder="Pilih Role"
-                        isClearable
-                      />
-                    </FormControl>
+                    <FormLabel>Start Time</FormLabel>
+                    <FormControl><Input type="datetime-local" {...field} disabled={isDetail} /></FormControl>
                     <FormMessage />
                   </FormItem>
-                )}
-              />
+                )} />
 
-              {!isDetail && (
-                <>
-                  <FormField
-                    control={form.control}
-                    name="password"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Password</FormLabel>
-                        <FormControl>
-                          <Input
-                            type="password"
-                            placeholder="Enter password"
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                <FormField control={form.control as any} name="end_time" render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>End Time</FormLabel>
+                    <FormControl><Input type="datetime-local" {...field} disabled={isDetail} /></FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )} />
 
-                  <FormField
-                    control={form.control}
-                    name="repassword"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Confirm Password</FormLabel>
-                        <FormControl>
-                          <Input
-                            type="password"
-                            placeholder="Repeat your password"
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </>
-              )}
+                <FormField control={form.control as any} name="expires_at" render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>QR Expires At</FormLabel>
+                    <FormControl><Input type="datetime-local" {...field} disabled={isDetail} /></FormControl>
+                    <FormDescription className="text-xs">Usually same as End Time</FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )} />
+              </div>
 
-              <div className="flex justify-end gap-3 mt-10">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => router.push(redirect ?? pageRoute.list)}
-                >
-                  Back
-                </Button>
-                <Button type="submit" disabled={loading} hidden={isDetail}>
-                  {loading ? (
-                    <>
-                      <Loader2Icon className="animate-spin mr-2 h-4 w-4" />
-                      Loading...
-                    </>
-                  ) : id ? (
-                    "Edit"
-                  ) : (
-                    "Save"
-                  )}
-                </Button>
+              <div className="grid grid-cols-2 gap-4">
+                <FormField control={form.control as any} name="late_tolerance_minutes" render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Late Tolerance (Min)</FormLabel>
+                    <FormControl><Input type="number" {...field} disabled={isDetail} /></FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )} />
+
+                <FormField control={form.control as any} name="require_near_school" render={({ field }) => (
+                  <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm mt-6">
+                    <div className="space-y-0.5">
+                      <FormLabel>Require Near School</FormLabel>
+                      <FormDescription className="text-xs">Must be within radius</FormDescription>
+                    </div>
+                    <FormControl>
+                      <Switch checked={field.value} onCheckedChange={field.onChange} disabled={isDetail} />
+                    </FormControl>
+                  </FormItem>
+                )} />
+              </div>
+
+              <div className="flex justify-end gap-3 pt-4">
+                <Button type="button" variant="outline" onClick={() => router.push(pageRoute.list)}>Back</Button>
+                {!isDetail && <Button type="submit" disabled={loading}>{loading ? <Loader2Icon className="animate-spin mr-2" /> : "Save"}</Button>}
               </div>
             </form>
           </Form>

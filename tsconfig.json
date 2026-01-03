@@ -20,6 +20,6 @@
       "@/*": ["*"]
     }
   },
-  "include": ["next-env.d.ts", "src/**/*", "global.d.ts",".next/types/**/*.ts"],
+  "include": ["next-env.d.ts", "src/**/*", "global.d.ts",".next/types/**/*.ts", "middleware.ts"],
   "exclude": ["node_modules"]
 }

@@ -4,379 +4,269 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, Fragment } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
+  Form, FormControl, FormField, FormItem, FormLabel, FormMessage
 } from "@/components/ui/form";
-import { Loader2Icon } from "lucide-react";
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from "@/components/ui/select";
+import { Loader2Icon, MapPin } from "lucide-react";
 import { toast } from "sonner";
 import { SidebarInset, SidebarTrigger } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb";
+import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
 import { PageBreadcrumb } from "@/components/dynamic-page";
-import { apiPath, pageRoute, title } from "../page.config";
-import AsyncSelect from "react-select/async";
-import { SingleValue } from "react-select";
-import Cookies from "js-cookie";
+import { pageRoute, apiPath } from "../page.config";
 
-const getFormSchema = (isEdit: boolean) =>
-  z
-    .object({
-      name: z.string().min(1, "Name is required"),
-      email: z.string().email("Invalid email"),
-      password: isEdit
-        ? z.string().optional()
-        : z.string().min(6, "Password must be at least 6 characters"),
-      repassword: isEdit
-        ? z.string().optional()
-        : z.string().min(6, "Confirm Password must be at least 6 characters"),
-      role: z.string().min(1, "Role is required").optional(),
-    })
-    .refine(
-      (data) =>
-        isEdit
-          ? !data.password || data.password === data.repassword
-          : data.password === data.repassword,
-      {
-        message: "Passwords do not match",
-        path: ["repassword"],
-      }
-    );
+// Schema Validasi
+const formSchema = z.object({
+  user_id: z.string().min(1, "User is required"),
+  qr_code: z.string().min(1, "QR Code is required"),
+  latitude: z.coerce.number().refine(val => val !== 0, "Latitude required"),
+  longitude: z.coerce.number().refine(val => val !== 0, "Longitude required"),
+});
 
-export interface Props {
+interface Props {
   id?: string;
   defaultValues?: any;
-  redirect?: string;
   isDetail?: boolean;
   breadcrumb?: PageBreadcrumb[];
 }
 
-export default function PageForm({
-  id,
-  defaultValues,
-  redirect,
-  isDetail,
-  breadcrumb,
-}: Props) {
+export default function PageForm({ id, defaultValues, isDetail, breadcrumb }: Props) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
-  const tenantID = Cookies.get("tenant");
 
-  const schema = getFormSchema(!!id);
-  const form = useForm<z.infer<typeof schema>>({
-    resolver: zodResolver(schema),
-    defaultValues: defaultValues || {
-      name: "",
-      email: "",
-      password: "",
-      repassword: "",
-      role: "",
+  // State Data
+  const [users, setUsers] = useState<{ id: string; name: string; email?: string }[]>([]);
+  // 👇 STATE BARU: Untuk menyimpan data barcode
+  const [barcodes, setBarcodes] = useState<{ id: string; code: string; learning_group_name?: string; type?: string }[]>([]);
+
+  const [locationLoading, setLocationLoading] = useState(false);
+
+  const form = useForm({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      user_id: "",
+      qr_code: "", // Nanti diisi dari Dropdown
+      latitude: 0,
+      longitude: 0,
     },
-    mode: "onChange",
   });
 
-  const [roleOptions, setRoleOptions] = useState<
-    { label: string; value: string }[]
-  >([]);
+  // 1. Fetch Users
+  useEffect(() => {
+    const fetchUsers = async () => {
+      try {
+        const tokenRaw = localStorage.getItem("user_data");
+        const token = tokenRaw ? JSON.parse(tokenRaw).token : "";
+        const res = await fetch(`/api/users?limit=100`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        const json = await res.json();
+        if (json.data?.data) {
+          setUsers(json.data.data);
+        }
+      } catch (e) {
+        console.error("Failed fetching users", e);
+      }
+    };
+    fetchUsers();
+  }, []);
 
-  const onSubmit = async (data: z.infer<typeof schema>) => {
+  // 2. 👇 FETCH BARCODES (NEW)
+  useEffect(() => {
+    const fetchBarcodes = async () => {
+      try {
+        const tokenRaw = localStorage.getItem("user_data");
+        const token = tokenRaw ? JSON.parse(tokenRaw).token : "";
+
+        // Ambil data barcode, urutkan dari yang terbaru
+        const res = await fetch(`/api/barcodes?limit=100&sortOrder=desc`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        const json = await res.json();
+        if (json.data?.data) {
+          setBarcodes(json.data.data);
+        }
+      } catch (e) {
+        console.error("Failed fetching barcodes", e);
+      }
+    };
+    fetchBarcodes();
+  }, []);
+
+  // 3. Set Default Values (Edit Mode)
+  useEffect(() => {
+    if (defaultValues) {
+      form.reset({
+        user_id: defaultValues.user_id,
+        qr_code: defaultValues.qr_code,
+        latitude: defaultValues.latitude,
+        longitude: defaultValues.longitude,
+      });
+    }
+  }, [defaultValues, form]);
+
+  // 4. Fungsi Ambil Lokasi Browser
+  const handleGetLocation = () => {
+    if (!navigator.geolocation) {
+      toast.error("Geolocation not supported by this browser.");
+      return;
+    }
+    setLocationLoading(true);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        form.setValue("latitude", position.coords.latitude);
+        form.setValue("longitude", position.coords.longitude);
+        toast.success("Location acquired!");
+        setLocationLoading(false);
+      },
+      (error) => {
+        toast.error("Unable to retrieve location: " + error.message);
+        setLocationLoading(false);
+      }
+    );
+  };
+
+  const onSubmit = async (data: z.infer<typeof formSchema>) => {
     setLoading(true);
     try {
-      const { repassword, role, ...cleanData } = data;
+      const tokenRaw = localStorage.getItem("user_data");
+      const userData = JSON.parse(tokenRaw || "{}");
+      const token = userData.token;
 
-      const res = await fetch(`${apiPath}/api${id ? `/${id}` : ""}`, {
+      // Endpoint tetap menggunakan scan-qr sesuai request sebelumnya
+      const url = id ? `${apiPath}/${id}` : `${apiPath}`; // Note: Logic create pakai scan-qr ada di api route
+
+      const res = await fetch(url, {
         method: id ? "PUT" : "POST",
-        body: JSON.stringify({
-          ...cleanData,
-          tenant_id: tenantID,
-          role_id: role,
-        }),
-        headers: {
-          "Content-Type": "application/json",
-        },
+        body: JSON.stringify(data),
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       });
 
-      if (!res.ok) throw new Error(`Failed to save ${title.toLowerCase()}`);
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.message || json.error || "Failed to save");
 
-      const { message } = await res.json();
-      toast.success(message);
-      router.replace(redirect ?? apiPath);
+      toast.success(id ? "Log updated" : "Log created successfully");
+      router.push(pageRoute.list);
     } catch (err: any) {
-      const method = id ? "Edit" : "Create";
-      toast.error(`${method} unsuccessful!`, { description: err.message });
+      toast.error("Error", { description: err.message });
     } finally {
       setLoading(false);
     }
   };
 
-  const fetchRoles = async () => {
-    try {
-      const res = await fetch(`/admin/roles/api?tenants.id=${tenantID}`, {
-        method: "GET",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-      });
-
-      if (res.status === 401) {
-        toast.error("Session expired. Please log in again.");
-        router.push("/auth/login");
-        return;
-      }
-
-      if (res.status === 403) {
-        toast.error("You do not have permission to access this resource.");
-        return;
-      }
-
-      if (!res.ok) throw new Error("Fetch role failure");
-
-      const { data } = await res.json();
-      const options = data.map((role: any) => ({
-        label: role.name,
-        value: role.id,
-      }));
-      setRoleOptions(options);
-    } catch (err: any) {
-      toast.error("Get role unsuccessful!", { description: err.message });
-    }
-  };
-
-  const customStylesAsynSelect = {
-    control: (base: any, state: any) => ({
-      ...base,
-      backgroundColor: "white",
-      borderColor: state.isFocused ? "#d4d4d8" : "#e4e4e7", // Tailwind's slate-300 & gray-200
-      boxShadow: state.isFocused ? "0 0 0 2px rgba(59,130,246,0.5)" : "none", // blue-500 ring
-      borderRadius: "0.5rem", // rounded-md
-      minHeight: "2.5rem", // h-10
-      fontSize: "0.875rem", // text-sm
-      lineHeight: "1.25rem", // leading-5
-      paddingLeft: "0.2rem", // px-3
-      paddingRight: "0.75rem",
-      "&:hover": {
-        borderColor: "#d4d4d8",
-      },
-    }),
-    placeholder: (base: any) => ({
-      ...base,
-      color: "#9ca3af", // text-muted
-      fontSize: "0.875rem",
-    }),
-    singleValue: (base: any) => ({
-      ...base,
-      fontSize: "0.875rem",
-    }),
-    menu: (base: any) => ({
-      ...base,
-      zIndex: 10,
-    }),
-  };
-
-  useEffect(() => {
-    fetchRoles();
-
-    if (defaultValues) {
-      form.reset({
-        ...defaultValues,
-        password: "",
-        repassword: "",
-        role: "",
-      });
-    }
-  }, [defaultValues]);
-
-  useEffect(() => {
-    if (defaultValues?.role_id && roleOptions.length > 0) {
-      form.setValue("role", defaultValues.role_id);
-    }
-  }, [roleOptions, defaultValues?.role_id]);
-
   return (
     <SidebarInset>
-      <header className="flex h-16 items-center gap-2">
-        <div className="flex items-center gap-2 px-4 overflow-hidden">
-          <SidebarTrigger className="-ml-1" />
-          {breadcrumb && (
-            <>
-              <Separator orientation="vertical" className="mr-1 h-4" />
-              <Breadcrumb className="whitespace-nowrap overflow-hidden text-ellipsis">
-                <BreadcrumbList>
-                  {breadcrumb.map((item, index) => (
-                    <div key={index} className="flex items-center">
-                      <BreadcrumbItem className="hidden md:block">
-                        <BreadcrumbLink href={item.href}>
-                          {item.name}
-                        </BreadcrumbLink>
-                      </BreadcrumbItem>
-                      {index + 1 !== breadcrumb.length && (
-                        <BreadcrumbSeparator className="hidden md:block ml-1" />
-                      )}
-                    </div>
-                  ))}
-                </BreadcrumbList>
-              </Breadcrumb>
-            </>
-          )}
-        </div>
+      <header className="flex h-16 items-center gap-2 px-4 border-b">
+        <SidebarTrigger className="-ml-1" />
+        <Separator orientation="vertical" className="mr-1 h-4" />
+        <Breadcrumb>
+          <BreadcrumbList>
+            {breadcrumb?.map((item, i) => (
+              <Fragment key={i}>
+                <BreadcrumbItem>
+                  {i === breadcrumb.length - 1 ? (
+                    <span className="font-normal text-foreground">{item.name}</span>
+                  ) : (
+                    <BreadcrumbLink href={item.href}>{item.name}</BreadcrumbLink>
+                  )}
+                </BreadcrumbItem>
+                {i < breadcrumb.length - 1 && <BreadcrumbSeparator />}
+              </Fragment>
+            ))}
+          </BreadcrumbList>
+        </Breadcrumb>
       </header>
 
       <main className="w-full px-6 py-8">
-        <div className="max-w-3xl mx-auto space-y-6">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight">
-              {id
-                ? isDetail
-                  ? `Detail ${title}`
-                  : `Edit ${title}`
-                : `Create ${title}`}
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              {isDetail
-                ? ""
-                : `Complete the ${title.toLowerCase()} data below.`}
-            </p>
-          </div>
+        <div className="max-w-2xl mx-auto space-y-6">
+          <h1 className="text-2xl font-bold">{id ? (isDetail ? "Detail Log" : "Edit Log") : "Create Attendance Log"}</h1>
 
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-              <FormField
-                control={form.control}
-                name="name"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Nama</FormLabel>
+
+              {/* User Selection */}
+              <FormField control={form.control as any} name="user_id" render={({ field }) => (
+                <FormItem>
+                  <FormLabel>User</FormLabel>
+                  <Select onValueChange={field.onChange} value={field.value} disabled={isDetail}>
+                    <FormControl><SelectTrigger><SelectValue placeholder="Select User" /></SelectTrigger></FormControl>
+                    <SelectContent>
+                      {users.map((u) => (
+                        <SelectItem key={u.id} value={u.id}>
+                          {u.name} ({u.email || "No Email"})
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )} />
+
+              {/* QR Code Selection (Dropdown dari Barcode) */}
+              <FormField control={form.control as any} name="qr_code" render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Select Barcode / QR Code</FormLabel>
+                  <Select onValueChange={field.onChange} value={field.value} disabled={isDetail}>
                     <FormControl>
-                      <Input
-                        disabled={isDetail}
-                        placeholder="Enter nama"
-                        {...field}
-                      />
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select active barcode..." />
+                      </SelectTrigger>
                     </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+                    <SelectContent>
+                      {barcodes.map((b) => (
+                        <SelectItem key={b.id} value={b.code}>
+                          {/* Tampilan: [TYPE] CODE - GROUP NAME */}
+                          <span className="font-mono font-bold mr-2">[{b.type?.toUpperCase()}]</span>
+                          {b.code}
+                          <span className="text-muted-foreground ml-2 text-xs">- {b.learning_group_name || "No Group"}</span>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )} />
 
-              <FormField
-                control={form.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Email</FormLabel>
-                    <FormControl>
-                      <Input
-                        type="email"
-                        disabled={isDetail}
-                        placeholder="Enter email"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="role"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Role</FormLabel>
-                    <FormControl>
-                      <AsyncSelect
-                        styles={customStylesAsynSelect}
-                        isDisabled={isDetail}
-                        defaultOptions={roleOptions}
-                        value={
-                          roleOptions.find(
-                            (option) => option.value === field.value
-                          ) || null
-                        }
-                        onChange={(
-                          option: SingleValue<{ label: string; value: string }>
-                        ) => field.onChange(option?.value)}
-                        placeholder="Pilih Role"
-                        isClearable
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              {!isDetail && (
-                <>
-                  <FormField
-                    control={form.control}
-                    name="password"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Password</FormLabel>
-                        <FormControl>
-                          <Input
-                            type="password"
-                            placeholder="Enter password"
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="repassword"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Confirm Password</FormLabel>
-                        <FormControl>
-                          <Input
-                            type="password"
-                            placeholder="Repeat your password"
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </>
-              )}
-
-              <div className="flex justify-end gap-3 mt-10">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => router.push(redirect ?? pageRoute.list)}
-                >
-                  Back
-                </Button>
-                <Button type="submit" disabled={loading} hidden={isDetail}>
-                  {loading ? (
-                    <>
-                      <Loader2Icon className="animate-spin mr-2 h-4 w-4" />
-                      Loading...
-                    </>
-                  ) : id ? (
-                    "Edit"
-                  ) : (
-                    "Save"
+              {/* Location Group */}
+              <div className="p-4 border rounded-lg bg-gray-50 space-y-4">
+                <div className="flex justify-between items-center">
+                  <FormLabel className="font-semibold">Location Coordinates</FormLabel>
+                  {!isDetail && (
+                    <Button type="button" size="sm" variant="secondary" onClick={handleGetLocation} disabled={locationLoading}>
+                      {locationLoading ? <Loader2Icon className="animate-spin h-3 w-3 mr-2" /> : <MapPin className="h-3 w-3 mr-2" />}
+                      Get My Location
+                    </Button>
                   )}
-                </Button>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField control={form.control as any} name="latitude" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Latitude</FormLabel>
+                      <FormControl><Input type="number" step="any" {...field} disabled={isDetail} /></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+
+                  <FormField control={form.control as any} name="longitude" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Longitude</FormLabel>
+                      <FormControl><Input type="number" step="any" {...field} disabled={isDetail} /></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-3 pt-4">
+                <Button type="button" variant="outline" onClick={() => router.push(pageRoute.list)}>Back</Button>
+                {!isDetail && <Button type="submit" disabled={loading}>{loading ? <Loader2Icon className="animate-spin mr-2" /> : "Save Log"}</Button>}
               </div>
             </form>
           </Form>

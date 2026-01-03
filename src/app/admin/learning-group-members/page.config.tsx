@@ -1,5 +1,6 @@
 import { FilterField } from "@/components/dynamic-filter";
 import { DefaultColumnFormat } from "@/components/dynamic-table";
+import { toTitleCase } from "@/lib/helper";
 
 export const title = "Member Management";
 export const apiPath = "/api/learning-group-members";
@@ -16,19 +17,21 @@ export const pageRoute = {
 
 export const columnFormats: DefaultColumnFormat[] = [
   {
-    key: "user_id",
-    title: "User ID",
+    key: "user_name",
+    title: "User Name",
     type: "text",
     sortable: true,
     textClassName: "mx-3 text-left font-mono text-xs",
+    formatter: (val: string) => toTitleCase(val) || "-",
   },
 
   {
-    key: "learning_group_id",
-    title: "Group ID",
+    key: "learning_group_name",
+    title: "Group Name",
     type: "text",
     sortable: true,
     textClassName: "mx-3 text-left font-mono text-xs",
+    formatter: (val: string) => toTitleCase(val) || "-",
   },
   {
     key: "role_in_group",

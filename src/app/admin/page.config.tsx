@@ -2,12 +2,18 @@
 
 import { NavMain } from "@/components/nav-main";
 import {
-  Command,
-  GalleryVerticalEnd,
-  Layers,
-  LayoutGrid,
-  Split,
-  UserRound,
+  LayoutDashboard,
+  Users,
+  Shield,
+  Building,
+  CalendarCheck,
+  Package,
+  CreditCard,
+  Barcode,
+  UserCheck,
+  ClipboardCheck,
+  FileQuestion,
+  Clock,
 } from "lucide-react";
 
 interface UserData {
@@ -27,79 +33,79 @@ export function getSidebar(pathname: string, user?: UserData) {
       {
         title: "Dashboard",
         url: "/",
-        icon: LayoutGrid,
+        icon: LayoutDashboard, // Lebih spesifik untuk dashboard
         isActive: pathname === "/",
       },
       {
         title: "User",
         url: "/admin/users",
-        icon: UserRound,
+        icon: Users, // Ikon untuk multiple users
         isActive: pathname === "/admin/users",
       },
       {
         title: "Role",
         url: "/admin/roles",
-        icon: UserRound,
+        icon: Shield, // Melambangkan peran/otoritas
         isActive: pathname === "/admin/roles",
       },
       {
         title: "Institution",
         url: "/admin/institutions",
-        icon: UserRound,
+        icon: Building, // Representasi institusi/bangunan
         isActive: pathname === "/admin/institutions",
       },
       {
         title: "Subscription",
         url: "/admin/subscriptions",
-        icon: UserRound,
+        icon: CalendarCheck, // Berhubungan dengan masa aktif/langganan
         isActive: pathname === "/admin/subscriptions",
       },
       {
         title: "Plan",
         url: "/admin/plans",
-        icon: UserRound,
+        icon: Package, // Paket/rencana
         isActive: pathname === "/admin/plans",
       },
       {
         title: "Transaction",
         url: "/admin/transactions",
-        icon: UserRound,
+        icon: CreditCard, // Transaksi pembayaran
         isActive: pathname === "/admin/transactions",
       },
       {
         title: "Barcode",
         url: "/admin/barcodes",
-        icon: UserRound,
+        icon: Barcode, // Spesifik untuk barcode
         isActive: pathname === "/admin/barcodes",
       },
       {
         title: "Learning Group Members",
         url: "/admin/learning-group-members",
-        icon: UserRound,
+        icon: UserCheck, // Anggota yang terverifikasi/dikonfirmasi
         isActive: pathname === "/admin/learning-group-members",
       },
       {
         title: "Attendance Logs",
         url: "/admin/attendance-logs",
-        icon: UserRound,
+        icon: ClipboardCheck, // Checklist presensi
         isActive: pathname === "/admin/attendance-logs",
       },
       {
         title: "Learning Group",
         url: "/admin/learning-groups",
-        icon: UserRound,
+        icon: Users, // Grup pengguna
         isActive: pathname === "/admin/learning-groups",
       },
       {
-        title: "Quizes",
+        title: "Quizzes",
         url: "/admin/quizzes",
-        icon: UserRound,
+        icon: FileQuestion, // File dengan tanda tanya (kuis)
         isActive: pathname === "/admin/quizzes",
       },
       {
         title: "Quiz Sessions",
         url: "/admin/quiz-sessions",
-        icon: UserRound,
+        icon: Clock, // Sesi/waktu
         isActive: pathname === "/admin/quiz-sessions",
       },
     ],

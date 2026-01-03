@@ -81,7 +81,6 @@ export default function Page() {
         columnFormats={columnFormats}
         apiPath={apiPath}
         pageRoute={pageRoute}
-        // ⚠️ MATIKAN FITUR CRUD
         showAddAction={false}
         showExportAction={false}
         showImportAction={false}

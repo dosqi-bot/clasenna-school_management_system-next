@@ -1,119 +1,67 @@
 import { FilterField } from "@/components/dynamic-filter";
 import { DefaultColumnFormat } from "@/components/dynamic-table";
-
+import { toTitleCase } from "@/lib/helper";
 export const title = "Attendance Logs";
-export const apiPath = "attendance-logs";
+export const apiPath = "/api/attendance-logs";
+const uiPath = "/admin/attendance-logs";
 
-export const breadcrumb = [{ name: "Attendance Logs", href: apiPath }];
+export const breadcrumb = [{ name: "Attendance Logs", href: uiPath }];
 
 export const pageRoute = {
-  list: `/admin/${apiPath}`,
-  add: `/admin/${apiPath}/add`,
-  edit: (id: string) => `/admin/${apiPath}/${id}/edit`,
-  details: (id: string) => `/admin/${apiPath}/${id}`,
+  list: uiPath,
+  add: `${uiPath}/add`,
+  edit: (id: string) => `${uiPath}/${id}/edit`,
+  details: (id: string) => `${uiPath}/${id}`,
 };
 
 export const columnFormats: DefaultColumnFormat[] = [
   {
-    key: "scanned_at",
-    title: "Scanned At",
+    key: "user_name",
+    title: "User",
     type: "text",
-    sortable: true,
-    textClassName: "mx-3 text-left",
-  },
-  {
-    key: "status",
-    title: "Status",
-    type: "text",
-    sortable: true,
-    textClassName: "mx-3 text-left",
-  },
-  {
-    key: "expires_at",
-    title: "Expires At",
-    type: "date",
     sortable: false,
-    textClassName: "text-left",
+    textClassName: "mx-3 text-left font-medium",
+    formatter: (val: string) => toTitleCase(val) || "-",
   },
   {
-    key: "location_lat",
-    title: "Location At",
-    type: "date",
-    sortable: true,
-    textClassName: "mx-3 text-left",
-  },
-  {
-    key: "location_long",
-    title: "Location Long",
-    type: "date",
-    sortable: true,
-    textClassName: "mx-3 text-left",
-  },
-  {
-    key: "distance_from_tenant",
-    title: "Distance From Tenant",
+    key: "qr_code",
+    title: "QR Code",
     type: "text",
     sortable: true,
-    textClassName: "mx-3 text-left",
+    textClassName: "mx-3 text-left font-mono text-xs",
   },
   {
-    key: "barcode_id",
-    title: "Barcode Id",
-    type: "text",
-    sortable: true,
-    textClassName: "mx-3 text-left",
-  },
-  {
-    key: "user_id",
-    title: "User Id",
-    type: "text",
-    sortable: true,
-    textClassName: "mx-3 text-left",
+    key: "location",
+    title: "Location",
+    type: "html",
+    sortable: false,
+    textClassName: "mx-3 text-left text-xs",
+    formatter: (_val: any, row: any) => (
+      <a
+        href={`https://www.google.com/maps/search/?api=1&query=${row.latitude},${row.longitude}`}
+        target="_blank"
+        rel="noreferrer"
+        className="text-blue-600 hover:underline flex items-center gap-1"
+      >
+        {row.location_lat}, {row.location_long}
+      </a>
+    ),
   },
   {
     key: "created_at",
-    title: "Created At",
+    title: "Time",
     type: "date",
     sortable: true,
-    textClassName: "mx-3 text-left",
-  },
-  {
-    key: "update_at",
-    title: "Update At",
-    type: "date",
-    sortable: true,
-    textClassName: "mx-3 text-left",
+    textClassName: "mx-3 text-left text-xs text-muted-foreground",
+    formatter: (val: string) => val ? new Date(val).toLocaleString('id-ID') : "-",
   },
 ];
 
 export const filterFields: FilterField[] = [
   {
-    key: "users.name.ilike",
-    label: "Name",
+    key: "qr_code",
+    label: "Search QR Code",
     type: "text",
-    placeholder: "Search by name",
-  },
-  {
-    key: "email.ilike",
-    label: "Email",
-    type: "text",
-    placeholder: "Search by email",
-  },
-  {
-    key: "roles.name.ilike",
-    label: "Role Name",
-    type: "text",
-    placeholder: "Search by role",
-  },
-  {
-    key: "tenants.name.ilike",
-    label: "Tenant Name",
-    type: "text",
-    placeholder: "Search by tenant",
-  },
-  {
-    key: "created_at",
-    label: "Created At",
-    type: "date",
+    placeholder: "Scan or type QR..."
   },
 ];

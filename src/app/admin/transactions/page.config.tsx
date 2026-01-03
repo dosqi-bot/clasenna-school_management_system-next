@@ -16,12 +16,20 @@ export const pageRoute = {
 
 export const columnFormats: DefaultColumnFormat[] = [
   {
+    key: "trans_code",
+    title: "Transaksi Code",
+    type: "text",
+    sortable: true,
+    textClassName: "mx-3 text-left font-medium",
+  },
+  {
     key: "reference_code",
     title: "Ref Code",
     type: "text",
     sortable: true,
     textClassName: "mx-3 text-left font-medium",
   },
+
   {
     key: "amount",
     title: "Amount",
