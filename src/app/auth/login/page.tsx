@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { LoginForm } from "./components/login-form";
 import { loginHandler } from "./handler";
-import Cookies from "js-cookie"; // Pastikan library ini terinstall (npm install js-cookie)
+import Cookies from "js-cookie";
 
 export default function Page() {
   const router = useRouter();
@@ -65,11 +65,15 @@ export default function Page() {
 
   return (
     <div className="relative w-full min-h-screen overflow-hidden bg-gradient-to-b from-purple-950 to-black">
-      <div className="hidden md:flex absolute inset-0 items-center justify-start px-8">
+      {/* 👇 UBAH DI SINI:
+          1. Hapus 'px-8' (agar tidak ada jarak di kiri)
+          2. Tambahkan '-ml-24' (atau angka lain) untuk menarik gambar ke kiri
+      */}
+      <div className="hidden md:flex absolute inset-0 items-center justify-start -ml-24">
         <img
-          src="/bgText.png"
+          src="/login-bg.png"
           alt="Background Text"
-          className="w-[900px] max-w-full object-contain"
+          className="w-[1100px] max-w-full object-contain"
         />
       </div>
 
