@@ -111,7 +111,7 @@ export function DynamicPage({
       const res = await fetch(url.toString(), {
         method: "GET",
         headers: {
-          Authorization: `Bearer ${token}`, 
+          Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
         },
       });
@@ -129,7 +129,7 @@ export function DynamicPage({
 
       if (!res.ok) throw new Error("Fetch failure");
 
-      const { data: { data, meta } } = await res.json(); 
+      const { data: { data, meta } } = await res.json();
       const { limit, totalData, pageSize } = meta;
 
       if (data) {

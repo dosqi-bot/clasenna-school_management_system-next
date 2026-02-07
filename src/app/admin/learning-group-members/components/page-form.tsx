@@ -29,24 +29,54 @@ import { PageBreadcrumb } from "@/components/dynamic-page";
 import { pageRoute, title, apiPath } from "../page.config";
 import AsyncSelect from "react-select/async";
 
-// --- CUSTOM STYLES SELECT ---
+// --- CUSTOM STYLES SELECT (DARK PURPLE THEME) ---
 const customStyles = {
+  // 1. KOTAK INPUT UTAMA
   control: (base: any, state: any) => ({
     ...base,
-    backgroundColor: state.isDisabled ? "#f4f4f5" : "white",
-    borderColor: "#e4e4e7",
-    boxShadow: "none",
-    "&:hover": { borderColor: "#e4e4e7" },
-    ring: state.isFocused ? "2px solid #000" : "none",
+    backgroundColor: state.isDisabled ? "#18181b" : "#2e1065", // Background Ungu Gelap
+    borderColor: state.isFocused ? "#a855f7" : "#581c87", // Border Ungu Neon saat fokus
+    color: "white",
     borderRadius: "0.5rem",
     minHeight: "2.5rem",
     fontSize: "0.875rem",
-    paddingLeft: "0.2rem",
-    paddingRight: "0.2rem",
+    boxShadow: "none",
+    "&:hover": {
+      borderColor: "#a855f7",
+    },
   }),
-  menu: (base: any) => ({ ...base, zIndex: 9999 }),
-  placeholder: (base: any) => ({ ...base, color: "#71717a" }),
-  singleValue: (base: any) => ({ ...base, color: "#09090b" }),
+  // 2. MENU DROPDOWN
+  menu: (base: any) => ({
+    ...base,
+    backgroundColor: "#2e1065", // Background Menu Ungu Gelap
+    border: "1px solid #581c87",
+    zIndex: 9999,
+  }),
+  // 3. ITEM PILIHAN
+  option: (base: any, state: any) => ({
+    ...base,
+    backgroundColor: state.isFocused ? "#5b21b6" : "#2e1065", // Hover jadi Ungu Sedang
+    color: "white",
+    cursor: "pointer",
+    "&:active": {
+      backgroundColor: "#7c3aed",
+    },
+  }),
+  // 4. TEKS TERPILIH
+  singleValue: (base: any) => ({
+    ...base,
+    color: "white",
+  }),
+  // 5. INPUT TEXT
+  input: (base: any) => ({
+    ...base,
+    color: "white",
+  }),
+  // 6. PLACEHOLDER
+  placeholder: (base: any) => ({
+    ...base,
+    color: "#c4b5fd", // Ungu muda pudar
+  }),
 };
 
 // --- SCHEMA ---
@@ -90,12 +120,12 @@ export default function PageForm({
     }
   };
 
-  // 🛠️ HELPER PARSING DATA (Lebih Robust)
+  // 🛠️ HELPER PARSING DATA
   const parseResponseData = (json: any): any[] => {
     if (!json) return [];
     if (Array.isArray(json)) return json;
     if (json.data && Array.isArray(json.data)) return json.data;
-    if (json.data?.data && Array.isArray(json.data.data)) return json.data.data; // Nested paginated
+    if (json.data?.data && Array.isArray(json.data.data)) return json.data.data;
     if (json.results && Array.isArray(json.results)) return json.results;
     return [];
   };
@@ -114,22 +144,14 @@ export default function PageForm({
   const loadGroups = async (inputValue: string) => {
     const token = getSafeToken();
     if (!token) return [];
-
     try {
       const url = new URL(`/api/learning-groups`, window.location.origin);
       url.searchParams.append("limit", "20");
-      // Filter by name jika user mengetik
       if (inputValue) url.searchParams.append("name.ilike", inputValue);
 
-      const res = await fetch(url.toString(), {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-
+      const res = await fetch(url.toString(), { headers: { Authorization: `Bearer ${token}` } });
       const json = await res.json();
-      console.log("📦 Groups API Response:", json); // Cek Console Browser!
-
       const list = parseResponseData(json);
-      console.log("✅ Parsed Groups:", list);
 
       return list.map((item: any) => ({
         label: `${item.name} (${item.code || '-'})`,
@@ -145,21 +167,14 @@ export default function PageForm({
   const loadUsers = async (inputValue: string) => {
     const token = getSafeToken();
     if (!token) return [];
-
     try {
       const url = new URL(`/api/users`, window.location.origin);
       url.searchParams.append("limit", "20");
       if (inputValue) url.searchParams.append("name.ilike", inputValue);
 
-      const res = await fetch(url.toString(), {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-
+      const res = await fetch(url.toString(), { headers: { Authorization: `Bearer ${token}` } });
       const json = await res.json();
-      console.log("📦 Users API Response:", json); // Cek Console Browser!
-
       const list = parseResponseData(json);
-      console.log("✅ Parsed Users:", list);
 
       return list.map((item: any) => ({
         label: `${item.name} - ${item.email}`,
@@ -178,18 +193,11 @@ export default function PageForm({
       if (!token) throw new Error("Sesi habis. Silakan login ulang.");
 
       const url = id ? `${apiPath}/${id}` : `${apiPath}`;
-
-      console.log("🚀 SENDING PAYLOAD:", data);
-
       const res = await fetch(url, {
         method: id ? "PUT" : "POST",
         body: JSON.stringify(data),
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       });
-
       const json = await res.json();
 
       if (!res.ok) {
@@ -202,8 +210,7 @@ export default function PageForm({
           });
           throw new Error("Silakan periksa inputan yang berwarna merah.");
         }
-        const errorMessage = json.message || json.error || `Gagal menyimpan (Status ${res.status})`;
-        throw new Error(errorMessage);
+        throw new Error(json.message || json.error || `Gagal menyimpan (Status ${res.status})`);
       }
 
       toast.success(json.message || "Member berhasil disimpan!");
@@ -218,11 +225,7 @@ export default function PageForm({
 
   useEffect(() => {
     if (defaultValues) {
-      // Setup default values for Selects
-      let groupId = "";
-      let userId = "";
-
-      // Handle Group
+      let groupId = "", userId = "";
       if (defaultValues.learning_group) {
         groupId = defaultValues.learning_group.id;
         setSelectedGroup({
@@ -233,16 +236,11 @@ export default function PageForm({
         groupId = typeof defaultValues.learning_group_id === 'object'
           ? defaultValues.learning_group_id.id
           : defaultValues.learning_group_id;
-        // Jika cuma ID, kita tidak set label dulu (biarkan kosong atau fetch manual jika perlu)
       }
 
-      // Handle User
       if (defaultValues.user) {
         userId = defaultValues.user.id;
-        setSelectedUser({
-          label: `${defaultValues.user.name}`,
-          value: userId
-        });
+        setSelectedUser({ label: `${defaultValues.user.name}`, value: userId });
       } else if (defaultValues.user_id) {
         userId = typeof defaultValues.user_id === 'object'
           ? defaultValues.user_id.id
@@ -259,44 +257,34 @@ export default function PageForm({
 
   return (
     <SidebarInset>
-      <header className="flex h-16 items-center gap-2">
-        <div className="flex items-center gap-2 px-4 overflow-hidden">
-          <SidebarTrigger className="-ml-1" />
-          {breadcrumb && (
-            <>
-              <Separator orientation="vertical" className="mr-1 h-4" />
-              <Breadcrumb className="whitespace-nowrap overflow-hidden text-ellipsis">
-                <BreadcrumbList>
-                  {breadcrumb.map((item, index) => (
-                    <div key={index} className="flex items-center">
-                      <BreadcrumbItem className="hidden md:block">
-                        <BreadcrumbLink href={item.href}>
-                          {item.name}
-                        </BreadcrumbLink>
-                      </BreadcrumbItem>
-                      {index + 1 !== breadcrumb.length && (
-                        <BreadcrumbSeparator className="hidden md:block ml-1" />
-                      )}
-                    </div>
-                  ))}
-                </BreadcrumbList>
-              </Breadcrumb>
-            </>
-          )}
-        </div>
+      <header className="flex h-16 items-center gap-2 px-4 border-b border-zinc-800">
+        <SidebarTrigger className="-ml-1" />
+        <Separator orientation="vertical" className="mr-1 h-4 bg-zinc-700" />
+        <Breadcrumb>
+          <BreadcrumbList>
+            {breadcrumb?.map((item, index) => (
+              <div key={index} className="flex items-center">
+                <BreadcrumbItem className="hidden md:block">
+                  <BreadcrumbLink href={item.href} className="text-zinc-400 hover:text-white">
+                    {item.name}
+                  </BreadcrumbLink>
+                </BreadcrumbItem>
+                {index + 1 !== breadcrumb.length && (
+                  <BreadcrumbSeparator className="hidden md:block ml-1 text-zinc-600" />
+                )}
+              </div>
+            ))}
+          </BreadcrumbList>
+        </Breadcrumb>
       </header>
 
       <main className="w-full px-6 py-8">
         <div className="max-w-3xl mx-auto space-y-6">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight">
-              {id
-                ? isDetail
-                  ? `Detail ${title}`
-                  : `Edit ${title}`
-                : `Add Member`}
+            <h1 className="text-2xl font-semibold tracking-tight text-white">
+              {id ? (isDetail ? `Detail ${title}` : `Edit ${title}`) : `Add Member`}
             </h1>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm text-zinc-400">
               {isDetail ? "" : `Tambahkan siswa atau instruktur ke dalam kelas.`}
             </p>
           </div>
@@ -310,7 +298,7 @@ export default function PageForm({
                 name="learning_group_id"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Learning Group</FormLabel>
+                    <FormLabel className="text-zinc-200">Learning Group</FormLabel>
                     <FormControl>
                       <AsyncSelect
                         styles={customStyles}
@@ -338,7 +326,7 @@ export default function PageForm({
                 name="user_id"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>User (Member)</FormLabel>
+                    <FormLabel className="text-zinc-200">User (Member)</FormLabel>
                     <FormControl>
                       <AsyncSelect
                         styles={customStyles}
@@ -366,15 +354,15 @@ export default function PageForm({
                 name="role_in_group"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Role in Group</FormLabel>
+                    <FormLabel className="text-zinc-200">Role in Group</FormLabel>
                     <FormControl>
                       <select
-                        className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                        // Style Dark Mode untuk Select Biasa
+                        className="flex h-10 w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                         disabled={isDetail}
                         value={field.value}
                         onChange={(e) => field.onChange(e.target.value)}
                       >
-                        {/* PASTIKAN VALUE INI SAMA DENGAN SWAGGER */}
                         <option value="student">Student</option>
                         <option value="instructor">Instructor</option>
                       </select>
@@ -389,10 +377,16 @@ export default function PageForm({
                   type="button"
                   variant="outline"
                   onClick={() => router.push(redirect ?? pageRoute.list)}
+                  className="border-zinc-700 bg-transparent text-white hover:bg-zinc-800 hover:text-white"
                 >
                   Back
                 </Button>
-                <Button type="submit" disabled={loading} hidden={isDetail}>
+                <Button
+                  type="submit"
+                  disabled={loading}
+                  hidden={isDetail}
+                  className="bg-purple-600 hover:bg-purple-700 text-white"
+                >
                   {loading ? (
                     <>
                       <Loader2Icon className="animate-spin mr-2 h-4 w-4" />{" "}

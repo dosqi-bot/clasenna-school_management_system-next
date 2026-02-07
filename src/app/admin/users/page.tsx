@@ -7,7 +7,7 @@ import { SidebarProvider } from "@/components/ui/sidebar";
 import { DynamicPage } from "@/components/dynamic-page";
 import { getSidebar } from "../page.config";
 import {
-  apiPath,
+  apiPath, // "/api/users"
   pageRoute,
   columnFormats as baseColumns,
   breadcrumb,
@@ -38,6 +38,9 @@ import { toast } from "sonner";
 import { DefaultColumnFormat } from "@/components/dynamic-table";
 import { hasPermission } from "@/lib/permission/check";
 
+// 1. IMPORT KOMPONEN FILTER
+import { InstitutionFilter } from "@/components/institution-filter";
+
 export default function Page() {
   const pathname = usePathname();
   const router = useRouter();
@@ -47,53 +50,55 @@ export default function Page() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [user, setUser] = useState({});
 
+  // 2. STATE PILIHAN SUPER ADMIN
+  const [selectedInstitutionId, setSelectedInstitutionId] = useState<string | null>(null);
+
+  // --- LOGIKA DELETE (DIPULIHKAN) ---
   const handleDelete = async () => {
     if (!selectedId) return;
     try {
-      // 1. AMBIL TOKEN JUGA
       const userRaw = localStorage.getItem("user_data") || "{}";
       const userData = JSON.parse(userRaw);
       const token = userData.token || userData.access_token || "";
 
-      // 2. SISIPKAN HEADER
       const res = await fetch(`${apiPath}/${selectedId}`, {
         method: "DELETE",
         headers: {
           "Content-Type": "application/json",
           "Authorization": `Bearer ${token}`
         },
-        credentials: "include",
       });
 
       if (res.status === 401) {
-        throw new Error("Sesi habis (Unauthorized). Coba login ulang.");
+        throw new Error("Sesi habis. Coba login ulang.");
       }
-
       if (!res.ok) throw new Error("Failed to delete");
 
-      const { message } = await res.json();
-      toast.success(message || "Berhasil dihapus");
+      const json = await res.json();
+      toast.success(json.message || "Berhasil dihapus");
       setTimeout(() => {
         window.location.reload();
       }, 1500);
     } catch (err: any) {
-      toast.error("Delete unsuccessful!", { description: err.message });
+      toast.error("Gagal menghapus", { description: err.message });
     } finally {
       setShowConfirm(false);
       setSelectedId(null);
     }
   };
 
+  // --- LOGIKA VIEW ACTION (DIPULIHKAN & WAJIB RETURN JSX) ---
   const viewAction = (id: string) => {
     const modelName = apiPath.split("/").pop();
 
+    // 👇 PENTING: Fungsi ini HARUS return JSX (...)
     return (
       <>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" className="h-8 w-8 p-0">
               <span className="sr-only">Open menu</span>
-              <MoreHorizontal />
+              <MoreHorizontal className="h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
@@ -101,9 +106,7 @@ export default function Page() {
             <DropdownMenuSeparator />
 
             {hasPermission(`${modelName}:get-all`) && (
-              <DropdownMenuItem
-                onClick={() => router.push(pageRoute.details(id))}
-              >
+              <DropdownMenuItem onClick={() => router.push(pageRoute.details(id))}>
                 View Data
               </DropdownMenuItem>
             )}
@@ -118,6 +121,7 @@ export default function Page() {
                   setSelectedId(id);
                   setShowConfirm(true);
                 }}
+                className="text-red-600 focus:text-red-600"
               >
                 Delete Data
               </DropdownMenuItem>
@@ -129,14 +133,15 @@ export default function Page() {
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-              <AlertDialogDescription className="mt-4">
-                This action cannot be undone. This will permanently delete the{" "}
-                {title.toLowerCase()}.
+              <AlertDialogDescription>
+                This action cannot be undone. This will permanently delete the data.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction onClick={handleDelete}>Delete</AlertDialogAction>
+              <AlertDialogAction onClick={handleDelete} className="bg-red-600 hover:bg-red-700">
+                Delete
+              </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
@@ -152,39 +157,52 @@ export default function Page() {
       type: "html",
       sortable: false,
       textClassName: "text-center",
+      // 👇 KARENA viewAction() MENGEMBALIKAN JSX, TYPESCRIPT AKAN HAPPY
       formatter: (_value: any, original: any) => viewAction(original.id),
     },
   ];
 
   useEffect(() => {
     const userRaw = localStorage.getItem("user_data") || "{}";
-    const tenantRaw = localStorage.getItem("tenant_data") || "[]";
     const userData = JSON.parse(userRaw);
-    // const tenantData = JSON.parse(tenantRaw);
-
     const sidebarData = getSidebar(pathname, userData);
     setUser(userData);
     setSidebar(sidebarData);
   }, [pathname]);
 
-  // ⛔ Hindari render sebelum sidebar siap
   if (!sidebar) return null;
+
+  // 3. LOGIKA API PATH DINAMIS
+  const dynamicApiPath = selectedInstitutionId
+    ? `${apiPath}?institution_id=${selectedInstitutionId}`
+    : apiPath;
 
   return (
     <SidebarProvider>
       <AppSidebar sidebar={sidebar} />
-      <DynamicPage
-        title={title}
-        breadcrumb={breadcrumb}
-        filterFields={filterFields}
-        columnFormats={columnFormats}
-        apiPath={apiPath}
-        pageRoute={pageRoute}
-        showAddAction={true}
-        showExportAction={false}
-        showImportAction={false}
-        queryWithTenandID={false}
-      />
+
+      {/* 4. WRAPPER FILTER */}
+      <div className="flex flex-col w-full">
+        <div className="px-8 pt-6 pb-0 flex justify-end">
+          <InstitutionFilter onSelect={(id) => setSelectedInstitutionId(id)} />
+        </div>
+
+        <DynamicPage
+          title={title}
+          breadcrumb={breadcrumb}
+          filterFields={filterFields}
+          columnFormats={columnFormats}
+
+          // 5. API PATH
+          apiPath={dynamicApiPath}
+
+          pageRoute={pageRoute}
+          showAddAction={true}
+          showExportAction={false}
+          showImportAction={false}
+          queryWithTenandID={false}
+        />
+      </div>
     </SidebarProvider>
   );
 }

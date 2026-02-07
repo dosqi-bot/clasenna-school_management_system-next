@@ -12,9 +12,7 @@ import {
   SidebarRail,
 } from "@/components/ui/sidebar";
 import { NavProjects } from "./nav-projects";
-import { useRouter } from "next/navigation";
-import { Building2 } from "lucide-react";
-import Cookies from "js-cookie";
+import { Building2, LogOut } from "lucide-react"; // Import icon logout
 
 interface AppSidebarProps extends React.ComponentProps<typeof Sidebar> {
   sidebar: {
@@ -26,11 +24,8 @@ interface AppSidebarProps extends React.ComponentProps<typeof Sidebar> {
 }
 
 export function AppSidebar({ sidebar, ...props }: AppSidebarProps) {
-  // const router = useRouter();
-
   const handleLogout = async () => {
     try {
-
       await fetch("/api/auth/logout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -38,14 +33,8 @@ export function AppSidebar({ sidebar, ...props }: AppSidebarProps) {
     } catch (error) {
       console.error("Logout API error:", error);
     } finally {
-      // 2. Bersihkan Local Storage
       localStorage.clear();
-
-      // 3. 👇 TAMBAHAN WAJIB: Hapus Cookie Token secara Manual di Browser
-      // Ini memutus "Lingkaran Setan" Middleware meskipun API 404.
       document.cookie = "token=; path=/; expires=Thu, 01 Jan 1970 00:00:01 GMT;";
-
-      // 4. Redirect Paksa
       window.location.href = "/auth/login";
     }
   };
@@ -55,30 +44,42 @@ export function AppSidebar({ sidebar, ...props }: AppSidebarProps) {
       <SidebarHeader>
         <SidebarMenuButton
           size="lg"
-          className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+          className="hover:bg-white/10 text-white data-[state=open]:bg-transparent"
         >
-          <div className="bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-lg">
-            <Building2 className="size-4" />
-          </div>
-          <div className="grid flex-1 text-left text-sm leading-tight">
-            <span className="truncate font-medium">
-              {sidebar?.institution?.name || "Institution"}
+          {/* Logo / Judul */}
+          <div className="grid flex-1 text-left leading-tight">
+            <span className="truncate font-bold text-2xl italic font-serif">
+              Clasenna
             </span>
-            <span className="truncate text-xs">
-              {sidebar?.institution?.status || "Active"}
+            <span className="truncate text-[10px] text-white/50">
+              v1.0.0 @tetrabit
             </span>
           </div>
         </SidebarMenuButton>
       </SidebarHeader>
+
       <SidebarContent>
-        {/* Tambahkan ?. (Optional Chaining) agar tidak error jika data kosong */}
         {sidebar?.projects?.length >= 1 && (
           <NavProjects projects={sidebar.projects} />
         )}
         {sidebar?.navMain?.length >= 1 && <NavMain items={sidebar.navMain} />}
       </SidebarContent>
-      <SidebarFooter>
-        <NavUser user={sidebar?.user} handleLogout={handleLogout} />
+
+      <SidebarFooter className="p-4">
+        {/* 👇 KOTAK BUSINESS PLAN (Sesuai Figma) */}
+
+
+        {/* Tombol Logout Manual agar mirip Figma */}
+        <button
+          onClick={handleLogout}
+          className="flex items-center gap-2 text-white/70 hover:text-white hover:bg-white/10 p-2 rounded-md transition-colors w-full"
+        >
+          <LogOut className="size-4" />
+          <span className="text-sm font-medium">Logout</span>
+        </button>
+
+        {/* User Nav (Disembunyikan atau ditaruh di Header sesuai Figma, tapi biarkan disini sebagai opsi) */}
+        {/* <NavUser user={sidebar?.user} handleLogout={handleLogout} /> */}
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>

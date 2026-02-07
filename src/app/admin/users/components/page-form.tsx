@@ -33,14 +33,13 @@ import { SingleValue } from "react-select";
 
 const API_BASE_URL = "/api";
 
-
+// --- HELPERS ---
 const getSafeToken = () => {
   if (typeof window === "undefined") return "";
   try {
     const raw = localStorage.getItem("user_data");
     if (!raw) return "";
     const data = JSON.parse(raw);
-
     return data.token || data.access_token || data.data?.token || "";
   } catch (e) {
     console.error("Gagal baca token:", e);
@@ -48,23 +47,22 @@ const getSafeToken = () => {
   }
 };
 
-const getInstitutionId = () => {
-  if (typeof window === "undefined") return "";
-  try {
-    const raw = localStorage.getItem("user_data");
-    if (!raw) return "";
-    const data = JSON.parse(raw);
-
-    return data.institution?.id || data.user?.institution?.id || "";
-  } catch (e) {
-    return "";
-  }
+const parseResponseData = (json: any): any[] => {
+  if (!json) return [];
+  if (Array.isArray(json)) return json;
+  if (json.data && Array.isArray(json.data)) return json.data;
+  if (json.data?.data && Array.isArray(json.data.data)) return json.data.data;
+  if (json.results && Array.isArray(json.results)) return json.results;
+  return [];
 };
-// -------------------------------------------------------
 
+// --- SCHEMA ---
 const getFormSchema = (isEdit: boolean) =>
   z
     .object({
+      // 1. TAMBAHKAN VALIDASI INSTITUTION ID
+      institution_id: z.string().min(1, "Institution is required"),
+
       name: z.string().min(1, "Name is required"),
       email: z.string().email("Invalid email"),
       context_type: z.string().min(1, "Context type is required"),
@@ -93,6 +91,37 @@ const getFormSchema = (isEdit: boolean) =>
       }
     );
 
+// --- CUSTOM STYLES (DARK PURPLE) ---
+const customStylesAsynSelect = {
+  control: (base: any, state: any) => ({
+    ...base,
+    backgroundColor: state.isDisabled ? "#18181b" : "#2e1065",
+    borderColor: state.isFocused ? "#a855f7" : "#581c87",
+    color: "white",
+    borderRadius: "0.5rem",
+    minHeight: "2.5rem",
+    fontSize: "0.875rem",
+    boxShadow: "none",
+    "&:hover": { borderColor: "#a855f7" },
+  }),
+  menu: (base: any) => ({
+    ...base,
+    backgroundColor: "#2e1065",
+    border: "1px solid #581c87",
+    zIndex: 9999,
+  }),
+  option: (base: any, state: any) => ({
+    ...base,
+    backgroundColor: state.isFocused ? "#5b21b6" : "#2e1065",
+    color: "white",
+    cursor: "pointer",
+    "&:active": { backgroundColor: "#7c3aed" },
+  }),
+  singleValue: (base: any) => ({ ...base, color: "white" }),
+  input: (base: any) => ({ ...base, color: "white" }),
+  placeholder: (base: any) => ({ ...base, color: "#c4b5fd" }),
+};
+
 export interface Props {
   id?: string;
   defaultValues?: any;
@@ -113,12 +142,14 @@ export default function PageForm({
   const [roleOptions, setRoleOptions] = useState([]);
   const [previewAvatar, setPreviewAvatar] = useState("");
 
-
+  // 2. STATE UNTUK LABEL INSTITUTION (Agar muncul saat Edit)
+  const [selectedInstitution, setSelectedInstitution] = useState<any>(null);
 
   const schema = getFormSchema(!!id);
   const form = useForm<z.infer<typeof schema>>({
     resolver: zodResolver(schema),
     defaultValues: {
+      institution_id: "", // Default kosong
       name: "",
       email: "",
       context_type: "",
@@ -133,48 +164,50 @@ export default function PageForm({
     mode: "onChange",
   });
 
-  const fetchRoles = async () => {
-    // Gunakan getSafeToken agar aman
+  // --- 3. FUNGSI LOAD INSTITUTIONS ---
+  const loadInstitutions = async (inputValue: string) => {
     const token = getSafeToken();
-    if (!token) return;
+    if (!token) return [];
 
     try {
-      const url = new URL(`${API_BASE_URL}/roles`, window.location.origin);
+      const url = new URL(`${API_BASE_URL}/institutions`, window.location.origin);
+      url.searchParams.append("limit", "10");
+      url.searchParams.append("status", "active");
+      if (inputValue) url.searchParams.append("name.ilike", inputValue);
 
       const res = await fetch(url.toString(), {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { Authorization: `Bearer ${token}` },
       });
+      const json = await res.json();
+      const list = parseResponseData(json);
 
+      return list.map((item: any) => ({
+        label: item.name,
+        value: item.id,
+      }));
+    } catch (error) {
+      console.error(error);
+      return [];
+    }
+  };
+
+  // --- FUNGSI LOAD ROLES ---
+  const fetchRoles = async () => {
+    const token = getSafeToken();
+    if (!token) return;
+    try {
+      const url = new URL(`${API_BASE_URL}/roles`, window.location.origin);
+      const res = await fetch(url.toString(), {
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      });
       if (!res.ok) throw new Error("Gagal mengambil data role");
-
-      const responseJson = await res.json();
-
-      let rolesArray: any[] = [];
-      if (Array.isArray(responseJson)) {
-        rolesArray = responseJson;
-      } else if (responseJson.data && Array.isArray(responseJson.data)) {
-        rolesArray = responseJson.data;
-      } else if (
-        responseJson.data?.data &&
-        Array.isArray(responseJson.data.data)
-      ) {
-        rolesArray = responseJson.data.data;
-      } else if (
-        responseJson.data?.results &&
-        Array.isArray(responseJson.data.results)
-      ) {
-        rolesArray = responseJson.data.results;
-      }
+      const json = await res.json();
+      const rolesArray = parseResponseData(json);
 
       const options: any = rolesArray.map((role: any) => ({
         label: role.name,
         value: role.id,
       }));
-
       setRoleOptions(options);
     } catch (err: any) {
       console.error("Fetch role error:", err);
@@ -185,47 +218,39 @@ export default function PageForm({
     setLoading(true);
     try {
       const token = getSafeToken();
-      if (!token) {
-        throw new Error("Sesi habis. Silakan login ulang.");
-      }
-
+      if (!token) throw new Error("Sesi habis. Silakan login ulang.");
 
       const { repassword, role, ...cleanData } = data;
-
       const url = id ? `/api/users/${id}` : `/api/users`;
-
-      const institutionId = getInstitutionId();
 
       const formData = new FormData();
 
+      // Append semua data text
       Object.entries(cleanData).forEach(([key, value]) => {
-
-        if (key === "password" && (value === "" || value === undefined)) {
-          return;
-        }
-
+        if (key === "password" && (value === "" || value === undefined)) return;
         if (value !== undefined && value !== null) {
           formData.append(key, value as any);
         }
       });
 
+      // 4. PASTIKAN INSTITUTION ID MASUK KE FORMDATA
+      if (data.institution_id) {
+        // Hapus dulu kalau ada duplikat (opsional, untuk safety)
+        formData.delete('institution_id');
+        formData.append('institution_id', data.institution_id);
+      }
+
       if (data.file) formData.append("file", data.file);
-      if (institutionId) formData.append("institution_id", institutionId);
       formData.append("role_id", role ?? "");
 
       const res = await fetch(url, {
         method: id ? "PUT" : "POST",
         body: formData,
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { Authorization: `Bearer ${token}` },
       });
 
       const json = await res.json();
-
-      if (!res.ok) {
-        throw new Error(json.message || json.error || `Gagal menyimpan data (Error ${res.status})`);
-      }
+      if (!res.ok) throw new Error(json.message || json.error || `Error ${res.status}`);
 
       toast.success(json.message || "Berhasil disimpan!");
       router.replace(redirect ?? pageRoute.list);
@@ -237,30 +262,32 @@ export default function PageForm({
     }
   };
 
-  const customStylesAsynSelect = {
-    control: (base: any, state: any) => ({
-      ...base,
-      backgroundColor: isDetail ? "#f4f4f5" : "white",
-      borderColor: state.isFocused ? "#d4d4d8" : "#e4e4e7",
-      boxShadow: state.isFocused ? "0 0 0 2px rgba(59,130,246,0.5)" : "none",
-      borderRadius: "0.5rem",
-      minHeight: "2.5rem",
-      fontSize: "0.875rem",
-      paddingLeft: "0.2rem",
-      paddingRight: "0.75rem",
-    }),
-    menu: (base: any) => ({ ...base, zIndex: 9999 }),
-  };
-
   useEffect(() => {
     fetchRoles();
   }, []);
 
+  // --- 5. PREFILL DATA SAAT EDIT ---
   useEffect(() => {
-    if (defaultValues && roleOptions.length > 0) {
+    if (defaultValues) {
       const roleId = defaultValues.role_id || defaultValues.role?.id || "";
-      setPreviewAvatar(defaultValues.avatar_ur ?? "");
+      setPreviewAvatar(defaultValues.avatar_url ?? "");
+
+      // Logic Extract Institution ID & Label
+      let instId = "";
+      let instLabel = "";
+      if (defaultValues.institution) {
+        instId = defaultValues.institution.id;
+        instLabel = defaultValues.institution.name;
+      } else if (defaultValues.institution_id) {
+        instId = typeof defaultValues.institution_id === 'object'
+          ? defaultValues.institution_id.id
+          : defaultValues.institution_id;
+        instLabel = instId; // Fallback jika nama tidak ada
+      }
+
+      // Update Form
       form.reset({
+        institution_id: instId, // Set Institution ID
         name: defaultValues.name || "",
         email: defaultValues.email || "",
         context_type: defaultValues.context_type || "",
@@ -272,6 +299,11 @@ export default function PageForm({
         role: roleId,
         file: undefined,
       });
+
+      // Update State Label Select
+      if (instId) {
+        setSelectedInstitution({ label: instLabel, value: instId });
+      }
     }
   }, [defaultValues, roleOptions, form]);
 
@@ -288,9 +320,7 @@ export default function PageForm({
                   {breadcrumb.map((item, index) => (
                     <div key={index} className="flex items-center">
                       <BreadcrumbItem className="hidden md:block">
-                        <BreadcrumbLink href={item.href}>
-                          {item.name}
-                        </BreadcrumbLink>
+                        <BreadcrumbLink href={item.href}>{item.name}</BreadcrumbLink>
                       </BreadcrumbItem>
                       {index + 1 !== breadcrumb.length && (
                         <BreadcrumbSeparator className="hidden md:block ml-1" />
@@ -308,21 +338,44 @@ export default function PageForm({
         <div className="max-w-3xl mx-auto space-y-6">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">
-              {id
-                ? isDetail
-                  ? `Detail ${title}`
-                  : `Edit ${title}`
-                : `Create ${title}`}
+              {id ? (isDetail ? `Detail ${title}` : `Edit ${title}`) : `Create ${title}`}
             </h1>
             <p className="text-sm text-muted-foreground">
-              {isDetail
-                ? ""
-                : `Complete the ${title.toLowerCase()} data below.`}
+              {isDetail ? "" : `Complete the ${title.toLowerCase()} data below.`}
             </p>
           </div>
 
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+
+              {/* --- 6. INPUT INSTITUTION (ASYNC SELECT) --- */}
+              <FormField
+                control={form.control}
+                name="institution_id"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Institution</FormLabel>
+                    <FormControl>
+                      <AsyncSelect
+                        styles={customStylesAsynSelect}
+                        isDisabled={isDetail}
+                        cacheOptions
+                        defaultOptions
+                        loadOptions={loadInstitutions}
+                        value={selectedInstitution}
+                        onChange={(option: any) => {
+                          field.onChange(option?.value || "");
+                          setSelectedInstitution(option);
+                        }}
+                        placeholder="Search Institution..."
+                        isClearable
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
               <FormField
                 control={form.control}
                 name="name"
@@ -330,11 +383,7 @@ export default function PageForm({
                   <FormItem>
                     <FormLabel>Nama</FormLabel>
                     <FormControl>
-                      <Input
-                        disabled={isDetail}
-                        placeholder="Enter nama"
-                        {...field}
-                      />
+                      <Input disabled={isDetail} placeholder="Enter nama" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -360,49 +409,46 @@ export default function PageForm({
                 )}
               />
 
-              <FormField
-                control={form.control}
-                name="context_type"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Context Type (Identity Entity)</FormLabel>
-                    <FormControl>
-                      <select
-                        className="border rounded-md px-3 py-2 w-full"
-                        disabled={isDetail}
-                        value={field.value}
-                        onChange={(e) => field.onChange(e.target.value)}
-                      >
-                        <option value="teacher">Teacher</option>
-                        <option value="student">Student</option>
-                        <option value="admin">Admin</option>
-                        <option value="staff">Staff</option>
-                      </select>
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="context_type"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Context Type (Identity)</FormLabel>
+                      <FormControl>
+                        <select
+                          className="border rounded-md px-3 py-2 w-full"
+                          disabled={isDetail}
+                          value={field.value}
+                          onChange={(e) => field.onChange(e.target.value)}
+                        >
+                          <option value="">Select Type</option>
+                          <option value="teacher">Teacher</option>
+                          <option value="student">Student</option>
+                          <option value="admin">Admin</option>
+                          <option value="staff">Staff</option>
+                        </select>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
-              <FormField
-                control={form.control}
-                name="context_code"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>
-                      Context Code (Type of Identity: NIK, NISN, NUPTK)
-                    </FormLabel>
-                    <FormControl>
-                      <Input
-                        disabled={isDetail}
-                        placeholder="Enter context code"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+                <FormField
+                  control={form.control}
+                  name="context_code"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Identity Code (NIK/NISN)</FormLabel>
+                      <FormControl>
+                        <Input disabled={isDetail} placeholder="Enter code" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
 
               <FormField
                 control={form.control}
@@ -411,11 +457,7 @@ export default function PageForm({
                   <FormItem>
                     <FormLabel>Position</FormLabel>
                     <FormControl>
-                      <Input
-                        disabled={isDetail}
-                        placeholder="Enter position"
-                        {...field}
-                      />
+                      <Input disabled={isDetail} placeholder="Enter position" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -434,13 +476,11 @@ export default function PageForm({
                         isDisabled={isDetail}
                         defaultOptions={roleOptions}
                         value={
-                          roleOptions.find(
-                            (op: any) => op.value === field.value
-                          ) || null
+                          roleOptions.find((op: any) => op.value === field.value) || null
                         }
-                        onChange={(
-                          option: SingleValue<{ label: string; value: string }>
-                        ) => field.onChange(option?.value)}
+                        onChange={(option: SingleValue<{ label: string; value: string }>) =>
+                          field.onChange(option?.value)
+                        }
                         placeholder="Pilih Role"
                         isClearable
                       />
@@ -475,44 +515,44 @@ export default function PageForm({
 
               {!isDetail && (
                 <>
-                  <FormField
-                    control={form.control}
-                    name="password"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>
-                          Password {id && "(Leave blank to keep current)"}
-                        </FormLabel>
-                        <FormControl>
-                          <Input
-                            type="password"
-                            autoComplete="new-password"
-                            placeholder="Enter password"
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="repassword"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Confirm Password</FormLabel>
-                        <FormControl>
-                          <Input
-                            type="password"
-                            autoComplete="new-password"
-                            placeholder="Repeat your password"
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                  <div className="grid grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="password"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Password {id && "(Optional)"}</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="password"
+                              autoComplete="new-password"
+                              placeholder="Enter password"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="repassword"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Confirm Password</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="password"
+                              autoComplete="new-password"
+                              placeholder="Repeat password"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
 
                   <FormField
                     control={form.control}
@@ -540,7 +580,7 @@ export default function PageForm({
                   {previewAvatar && (
                     <img
                       src={previewAvatar}
-                      className="h-80 w-80 rounded-md object-cover border mb-2"
+                      className="h-40 w-40 rounded-md object-cover border mb-2"
                     />
                   )}
                 </>
@@ -557,14 +597,9 @@ export default function PageForm({
                 <Button type="submit" disabled={loading} hidden={isDetail}>
                   {loading ? (
                     <>
-                      <Loader2Icon className="animate-spin mr-2 h-4 w-4" />{" "}
-                      Loading...
+                      <Loader2Icon className="animate-spin mr-2 h-4 w-4" /> Loading...
                     </>
-                  ) : id ? (
-                    "Edit"
-                  ) : (
-                    "Save"
-                  )}
+                  ) : id ? "Edit" : "Save"}
                 </Button>
               </div>
             </form>

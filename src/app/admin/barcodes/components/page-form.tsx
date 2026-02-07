@@ -13,7 +13,6 @@ import {
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
-// Pastikan VS Code sudah di-reload agar import ini terbaca
 import { Switch } from "@/components/ui/switch";
 import { Loader2Icon } from "lucide-react";
 import { toast } from "sonner";
@@ -46,13 +45,12 @@ export default function PageForm({ id, defaultValues, isDetail, breadcrumb }: Pr
   const [loading, setLoading] = useState(false);
   const [learningGroups, setLearningGroups] = useState<{ id: string, name: string }[]>([]);
 
-  // --- 2. FORM SETUP (AUTO INFERENCE) ---
-  // Kita hapus generic <FormValues> agar TS tidak bingung mencocokkan tipe input/output coercion
+  // --- 2. FORM SETUP ---
   const form = useForm({
     resolver: zodResolver(formSchema),
     defaultValues: {
       learning_group_id: "",
-      type: "attendance" as "attendance" | "quiz", // Casting manual biar aman
+      type: "attendance" as "attendance" | "quiz",
       start_time: "",
       end_time: "",
       expires_at: "",
@@ -104,25 +102,16 @@ export default function PageForm({ id, defaultValues, isDetail, breadcrumb }: Pr
   const onSubmit = async (data: z.infer<typeof formSchema>) => {
     setLoading(true);
     try {
-      // 1. Ambil Token & User Data dengan lebih teliti
       const tokenRaw = localStorage.getItem("user_data");
       const userData = JSON.parse(tokenRaw || "{}");
 
-      // Coba cari User ID di berbagai kemungkinan lokasi object
-      // (Sesuaikan dengan struktur response login Anda)
-      const userId = userData.user?.id ||         // Jika user langsung di root
-        userData.data?.user?.id ||   // Jika user di dalam data
-        userData.data?.id ||         // Jika id langsung di data
-        userData.id ||               // Jika id di root
-        "";
-
+      const userId = userData.user?.id || userData.data?.user?.id || userData.data?.id || userData.id || "";
       const token = userData.token || userData.data?.token || "";
 
       if (!userId) {
         throw new Error("User ID tidak ditemukan. Silakan Logout dan Login ulang.");
       }
 
-      // 2. Validasi Manual Tanggal (Mencegah error 'gtfield')
       const startDate = new Date(data.start_time);
       const expireDate = new Date(data.expires_at);
 
@@ -130,17 +119,13 @@ export default function PageForm({ id, defaultValues, isDetail, breadcrumb }: Pr
         throw new Error("Waktu 'Expires At' harus LEBIH AKHIR dari 'Start Time'");
       }
 
-      // 3. Siapkan Payload
       const payload = {
         ...data,
         start_time: startDate.toISOString(),
         end_time: new Date(data.end_time).toISOString(),
         expires_at: expireDate.toISOString(),
-        created_user_id: userId, // Pastikan ini terisi string UUID
+        created_user_id: userId,
       };
-
-      // Debugging: Intip apa yang dikirim ke backend (Cek Console Browser)
-      console.log("Payload dikirim:", payload);
 
       const url = id ? `${apiPath}/${id}` : `${apiPath}`;
       const res = await fetch(url, {
@@ -152,7 +137,6 @@ export default function PageForm({ id, defaultValues, isDetail, breadcrumb }: Pr
       const json = await res.json();
 
       if (!res.ok) {
-        // Tampilkan pesan error detail dari backend jika ada
         const detailError = json.error || json.message;
         throw new Error(detailError || "Gagal menyimpan data");
       }
@@ -169,21 +153,23 @@ export default function PageForm({ id, defaultValues, isDetail, breadcrumb }: Pr
 
   return (
     <SidebarInset>
-      <header className="flex h-16 items-center gap-2 px-4 border-b">
+      <header className="flex h-16 items-center gap-2 px-4 border-b border-zinc-800">
         <SidebarTrigger className="-ml-1" />
-        <Separator orientation="vertical" className="mr-1 h-4" />
+        <Separator orientation="vertical" className="mr-1 h-4 bg-zinc-700" />
         <Breadcrumb>
           <BreadcrumbList>
             {breadcrumb?.map((item, i) => (
               <Fragment key={i}>
                 <BreadcrumbItem>
                   {i === breadcrumb.length - 1 ? (
-                    <span className="font-normal text-foreground">{item.name}</span>
+                    <span className="font-normal text-white">{item.name}</span>
                   ) : (
-                    <BreadcrumbLink href={item.href}>{item.name}</BreadcrumbLink>
+                    <BreadcrumbLink href={item.href} className="text-zinc-400 hover:text-white">
+                      {item.name}
+                    </BreadcrumbLink>
                   )}
                 </BreadcrumbItem>
-                {i < breadcrumb.length - 1 && <BreadcrumbSeparator />}
+                {i < breadcrumb.length - 1 && <BreadcrumbSeparator className="text-zinc-600" />}
               </Fragment>
             ))}
           </BreadcrumbList>
@@ -192,38 +178,48 @@ export default function PageForm({ id, defaultValues, isDetail, breadcrumb }: Pr
 
       <main className="w-full px-6 py-8">
         <div className="max-w-2xl mx-auto space-y-6">
-          <h1 className="text-2xl font-bold">{id ? (isDetail ? "Detail Barcode" : "Edit Barcode") : "Create Barcode"}</h1>
+          <h1 className="text-2xl font-bold text-white">
+            {id ? (isDetail ? "Detail Barcode" : "Edit Barcode") : "Create Barcode"}
+          </h1>
 
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
 
               <div className="grid grid-cols-2 gap-4">
-                {/* NOTE: 'control={form.control as any}' digunakan untuk mem-bypass 
-                    error strict typing TypeScript yang kadang muncul karena perbedaan 
-                    versi Zod & React Hook Form. Ini aman digunakan.
-                */}
+                {/* --- SELECT TYPE --- */}
                 <FormField control={form.control as any} name="type" render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Type</FormLabel>
+                    <FormLabel className="text-zinc-200">Type</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value} disabled={isDetail}>
-                      <FormControl><SelectTrigger><SelectValue placeholder="Select Type" /></SelectTrigger></FormControl>
-                      <SelectContent>
-                        <SelectItem value="attendance">Attendance</SelectItem>
-                        <SelectItem value="quiz">Quiz</SelectItem>
+                      <FormControl>
+                        <SelectTrigger className="bg-zinc-950 border-zinc-800 text-white focus:ring-purple-600">
+                          <SelectValue placeholder="Select Type" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent className="bg-zinc-950 border-zinc-800 text-white">
+                        <SelectItem value="attendance" className="focus:bg-zinc-900 focus:text-white cursor-pointer">Attendance</SelectItem>
+                        <SelectItem value="quiz" className="focus:bg-zinc-900 focus:text-white cursor-pointer">Quiz</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
                   </FormItem>
                 )} />
 
+                {/* --- SELECT LEARNING GROUP --- */}
                 <FormField control={form.control as any} name="learning_group_id" render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Learning Group</FormLabel>
+                    <FormLabel className="text-zinc-200">Learning Group</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value} disabled={isDetail}>
-                      <FormControl><SelectTrigger><SelectValue placeholder="Select Group" /></SelectTrigger></FormControl>
-                      <SelectContent>
+                      <FormControl>
+                        <SelectTrigger className="bg-zinc-950 border-zinc-800 text-white focus:ring-purple-600">
+                          <SelectValue placeholder="Select Group" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent className="bg-zinc-950 border-zinc-800 text-white">
                         {learningGroups.map((g) => (
-                          <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>
+                          <SelectItem key={g.id} value={g.id} className="focus:bg-zinc-900 focus:text-white cursor-pointer">
+                            {g.name}
+                          </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
@@ -232,28 +228,51 @@ export default function PageForm({ id, defaultValues, isDetail, breadcrumb }: Pr
                 )} />
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 border p-4 rounded-lg bg-gray-50">
+              {/* --- DATE TIME SECTION --- */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 border border-zinc-800 p-4 rounded-lg bg-zinc-900/50">
                 <FormField control={form.control as any} name="start_time" render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Start Time</FormLabel>
-                    <FormControl><Input type="datetime-local" {...field} disabled={isDetail} /></FormControl>
+                    <FormLabel className="text-zinc-200">Start Time</FormLabel>
+                    <FormControl>
+                      {/* [color-scheme:dark] penting agar icon kalender jadi putih/gelap */}
+                      <Input
+                        type="datetime-local"
+                        {...field}
+                        disabled={isDetail}
+                        className="bg-zinc-950 border-zinc-800 text-white [color-scheme:dark]"
+                      />
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )} />
 
                 <FormField control={form.control as any} name="end_time" render={({ field }) => (
                   <FormItem>
-                    <FormLabel>End Time</FormLabel>
-                    <FormControl><Input type="datetime-local" {...field} disabled={isDetail} /></FormControl>
+                    <FormLabel className="text-zinc-200">End Time</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="datetime-local"
+                        {...field}
+                        disabled={isDetail}
+                        className="bg-zinc-950 border-zinc-800 text-white [color-scheme:dark]"
+                      />
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )} />
 
                 <FormField control={form.control as any} name="expires_at" render={({ field }) => (
                   <FormItem>
-                    <FormLabel>QR Expires At</FormLabel>
-                    <FormControl><Input type="datetime-local" {...field} disabled={isDetail} /></FormControl>
-                    <FormDescription className="text-xs">Usually same as End Time</FormDescription>
+                    <FormLabel className="text-zinc-200">QR Expires At</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="datetime-local"
+                        {...field}
+                        disabled={isDetail}
+                        className="bg-zinc-950 border-zinc-800 text-white [color-scheme:dark]"
+                      />
+                    </FormControl>
+                    <FormDescription className="text-xs text-zinc-500">Usually same as End Time</FormDescription>
                     <FormMessage />
                   </FormItem>
                 )} />
@@ -262,28 +281,55 @@ export default function PageForm({ id, defaultValues, isDetail, breadcrumb }: Pr
               <div className="grid grid-cols-2 gap-4">
                 <FormField control={form.control as any} name="late_tolerance_minutes" render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Late Tolerance (Min)</FormLabel>
-                    <FormControl><Input type="number" {...field} disabled={isDetail} /></FormControl>
+                    <FormLabel className="text-zinc-200">Late Tolerance (Min)</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="number"
+                        {...field}
+                        disabled={isDetail}
+                        className="bg-zinc-950 border-zinc-800 text-white placeholder:text-zinc-500"
+                      />
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )} />
 
                 <FormField control={form.control as any} name="require_near_school" render={({ field }) => (
-                  <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm mt-6">
+                  <FormItem className="flex flex-row items-center justify-between rounded-lg border border-zinc-800 p-3 shadow-sm mt-6 bg-zinc-900/50">
                     <div className="space-y-0.5">
-                      <FormLabel>Require Near School</FormLabel>
-                      <FormDescription className="text-xs">Must be within radius</FormDescription>
+                      <FormLabel className="text-zinc-200">Require Near School</FormLabel>
+                      <FormDescription className="text-xs text-zinc-400">Must be within radius</FormDescription>
                     </div>
                     <FormControl>
-                      <Switch checked={field.value} onCheckedChange={field.onChange} disabled={isDetail} />
+                      <Switch
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                        disabled={isDetail}
+                        className="data-[state=checked]:bg-purple-600 data-[state=unchecked]:bg-zinc-700"
+                      />
                     </FormControl>
                   </FormItem>
                 )} />
               </div>
 
               <div className="flex justify-end gap-3 pt-4">
-                <Button type="button" variant="outline" onClick={() => router.push(pageRoute.list)}>Back</Button>
-                {!isDetail && <Button type="submit" disabled={loading}>{loading ? <Loader2Icon className="animate-spin mr-2" /> : "Save"}</Button>}
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => router.push(pageRoute.list)}
+                  className="border-zinc-700 bg-transparent text-white hover:bg-zinc-800 hover:text-white"
+                >
+                  Back
+                </Button>
+                {!isDetail && (
+                  <Button
+                    type="submit"
+                    disabled={loading}
+                    className="bg-purple-600 hover:bg-purple-700 text-white"
+                  >
+                    {loading ? <Loader2Icon className="animate-spin mr-2" /> : "Save"}
+                  </Button>
+                )}
               </div>
             </form>
           </Form>

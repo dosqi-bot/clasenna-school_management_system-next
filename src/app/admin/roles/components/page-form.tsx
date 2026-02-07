@@ -4,14 +4,13 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, Fragment } from "react"; // Combined React imports
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Form, FormControl, FormField, FormItem, FormLabel, FormMessage,
 } from "@/components/ui/form";
-import React, { Fragment } from "react";
 import { Loader2Icon } from "lucide-react";
 import { toast } from "sonner";
 import { SidebarInset, SidebarTrigger } from "@/components/ui/sidebar";
@@ -23,7 +22,6 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 // --- SCHEMA ---
-// Struktur permission item
 const permissionItemSchema = z.object({
   model: z.string(),
   action: z.string(),
@@ -35,7 +33,7 @@ const formSchema = z.object({
   permissions: z.array(permissionItemSchema).min(1, "At least one permission must be selected"),
 });
 
-// Tipe untuk Master Data Permission dari Backend
+// Tipe Master Data
 type MasterPermissionGroup = {
   title: string;
   permissions: { model: string; action: string }[];
@@ -63,7 +61,7 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
     },
   });
 
-  // --- 1. Fetch Master Permissions ---
+  // --- Fetch Master Permissions ---
   useEffect(() => {
     const fetchPermissions = async () => {
       try {
@@ -84,7 +82,7 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
     fetchPermissions();
   }, []);
 
-  // --- 2. Load Default Values (Edit Mode) ---
+  // --- Load Default Values ---
   useEffect(() => {
     if (defaultValues) {
       form.reset({
@@ -95,35 +93,27 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
     }
   }, [defaultValues, form]);
 
-  // --- 3. Helper Functions untuk Checkbox ---
-
-  // Cek apakah permission (model+action) sudah ada di state form
+  // --- Helper Functions ---
   const isChecked = (model: string, action: string) => {
     const currentPermissions = form.getValues("permissions") || [];
     return currentPermissions.some((p) => p.model === model && p.action === action);
   };
 
-  // Handle Toggle Checkbox
   const handleTogglePermission = (model: string, action: string) => {
-    if (isDetail) return; // Read only mode
+    if (isDetail) return;
 
     const currentPermissions = form.getValues("permissions") || [];
     const exists = currentPermissions.some((p) => p.model === model && p.action === action);
 
     let newPermissions;
     if (exists) {
-      // Remove
       newPermissions = currentPermissions.filter((p) => !(p.model === model && p.action === action));
     } else {
-      // Add
       newPermissions = [...currentPermissions, { model, action }];
     }
-
-    // Update Form State
     form.setValue("permissions", newPermissions, { shouldDirty: true, shouldValidate: true });
   };
 
-  // Handle "Select All" per Group
   const handleToggleGroup = (group: MasterPermissionGroup) => {
     if (isDetail) return;
 
@@ -135,12 +125,10 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
     let newPermissions = [...currentPermissions];
 
     if (allExist) {
-      // Uncheck All in Group
       newPermissions = newPermissions.filter(cp =>
         !group.permissions.some(p => p.model === cp.model && p.action === cp.action)
       );
     } else {
-      // Check All in Group
       group.permissions.forEach(p => {
         if (!newPermissions.some(cp => cp.model === p.model && cp.action === p.action)) {
           newPermissions.push({ model: p.model, action: p.action });
@@ -149,7 +137,6 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
     }
     form.setValue("permissions", newPermissions, { shouldDirty: true, shouldValidate: true });
   };
-
 
   const onSubmit = async (data: z.infer<typeof formSchema>) => {
     setLoading(true);
@@ -178,21 +165,23 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
 
   return (
     <SidebarInset>
-      <header className="flex h-16 items-center gap-2 px-4 border-b">
+      <header className="flex h-16 items-center gap-2 px-4 border-b border-zinc-800">
         <SidebarTrigger className="-ml-1" />
-        <Separator orientation="vertical" className="mr-1 h-4" />
+        <Separator orientation="vertical" className="mr-1 h-4 bg-zinc-700" />
         <Breadcrumb>
           <BreadcrumbList>
             {breadcrumb?.map((item, i) => (
               <Fragment key={i}>
                 <BreadcrumbItem>
                   {i === breadcrumb.length - 1 ? (
-                    <span className="font-normal text-foreground">{item.name}</span>
+                    <span className="font-normal text-white">{item.name}</span>
                   ) : (
-                    <BreadcrumbLink href={item.href}>{item.name}</BreadcrumbLink>
+                    <BreadcrumbLink href={item.href} className="text-zinc-400 hover:text-white">
+                      {item.name}
+                    </BreadcrumbLink>
                   )}
                 </BreadcrumbItem>
-                {i < breadcrumb.length - 1 && <BreadcrumbSeparator />}
+                {i < breadcrumb.length - 1 && <BreadcrumbSeparator className="text-zinc-600" />}
               </Fragment>
             ))}
           </BreadcrumbList>
@@ -201,56 +190,74 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
 
       <main className="w-full px-6 py-8">
         <div className="max-w-5xl mx-auto space-y-6">
-          <h1 className="text-2xl font-bold">{id ? (isDetail ? "Detail Role" : "Edit Role") : "Create Role"}</h1>
+          <h1 className="text-2xl font-bold text-white">
+            {id ? (isDetail ? "Detail Role" : "Edit Role") : "Create Role"}
+          </h1>
 
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
 
-              {/* Basic Info */}
-              <div className="space-y-4 border p-4 rounded-lg bg-white">
-                <h3 className="font-semibold text-gray-900 mb-4">Role Information</h3>
+              {/* 1. Basic Info Section - DIGANTI WARNA DARK */}
+              <div className="space-y-4 border border-zinc-800 p-4 rounded-lg bg-zinc-900/50">
+                <h3 className="font-semibold text-white mb-4">Role Information</h3>
                 <div className="grid md:grid-cols-2 gap-4">
                   <FormField control={form.control} name="name" render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Role Name</FormLabel>
-                      <FormControl><Input {...field} disabled={isDetail} /></FormControl>
+                      <FormLabel className="text-zinc-200">Role Name</FormLabel>
+                      <FormControl>
+                        <Input
+                          {...field}
+                          disabled={isDetail}
+                          className="bg-zinc-950 border-zinc-800 text-white placeholder:text-zinc-500 focus-visible:ring-purple-500"
+                        />
+                      </FormControl>
                       <FormMessage />
                     </FormItem>
                   )} />
                 </div>
                 <FormField control={form.control} name="description" render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Description</FormLabel>
-                    <FormControl><Textarea {...field} disabled={isDetail} /></FormControl>
+                    <FormLabel className="text-zinc-200">Description</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        {...field}
+                        disabled={isDetail}
+                        className="bg-zinc-950 border-zinc-800 text-white placeholder:text-zinc-500 focus-visible:ring-purple-500"
+                      />
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )} />
               </div>
 
-              {/* Permissions Grid */}
+              {/* 2. Permissions Grid - DIGANTI WARNA DARK */}
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <h3 className="font-semibold text-gray-900">Permissions</h3>
+                  <h3 className="font-semibold text-white">Permissions</h3>
                   {form.formState.errors.permissions && (
                     <span className="text-sm text-red-500 font-medium">{form.formState.errors.permissions.message}</span>
                   )}
                 </div>
 
                 {masterPermissions.length === 0 ? (
-                  <div className="text-center py-8 text-gray-500">Loading permissions...</div>
+                  <div className="text-center py-8 text-zinc-500">Loading permissions...</div>
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {masterPermissions.map((group, idx) => (
-                      <Card key={idx} className="shadow-sm">
-                        <CardHeader className="pb-2 bg-gray-50 border-b">
+                      // Card dibuat gelap (bg-zinc-900) dengan border gelap
+                      <Card key={idx} className="shadow-sm border-zinc-800 bg-zinc-900">
+                        <CardHeader className="pb-2 bg-zinc-950/50 border-b border-zinc-800">
                           <div className="flex items-center justify-between">
-                            <CardTitle className="text-sm font-bold text-gray-700">{group.title}</CardTitle>
+                            <CardTitle className="text-sm font-bold text-zinc-100">
+                              {group.title}
+                            </CardTitle>
                             {!isDetail && (
                               <Button
                                 type="button"
                                 variant="ghost"
                                 size="sm"
-                                className="h-6 text-xs text-blue-600 hover:text-blue-800"
+                                // Tombol Select All jadi Ungu
+                                className="h-6 text-xs text-purple-400 hover:text-purple-300 hover:bg-purple-900/20"
                                 onClick={() => handleToggleGroup(group)}
                               >
                                 Select All
@@ -266,10 +273,12 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
                                 checked={isChecked(perm.model, perm.action)}
                                 onCheckedChange={() => handleTogglePermission(perm.model, perm.action)}
                                 disabled={isDetail}
+                                // Checkbox border dibuat senada
+                                className="border-zinc-600 data-[state=checked]:bg-purple-600 data-[state=checked]:border-purple-600"
                               />
                               <label
                                 htmlFor={`${group.title}-${perm.action}`}
-                                className="text-xs font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 capitalize cursor-pointer"
+                                className="text-xs font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 capitalize cursor-pointer text-zinc-300"
                               >
                                 {perm.action.replace(/-/g, ' ')}
                               </label>
@@ -283,8 +292,23 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
               </div>
 
               <div className="flex justify-end gap-3 pt-4">
-                <Button type="button" variant="outline" onClick={() => router.push(pageRoute.list)}>Back</Button>
-                {!isDetail && <Button type="submit" disabled={loading}>{loading ? <Loader2Icon className="animate-spin mr-2" /> : "Save Role"}</Button>}
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => router.push(pageRoute.list)}
+                  className="border-zinc-700 bg-transparent text-white hover:bg-zinc-800 hover:text-white"
+                >
+                  Back
+                </Button>
+                {!isDetail && (
+                  <Button
+                    type="submit"
+                    disabled={loading}
+                    className="bg-purple-600 hover:bg-purple-700 text-white"
+                  >
+                    {loading ? <Loader2Icon className="animate-spin mr-2" /> : "Save Role"}
+                  </Button>
+                )}
               </div>
             </form>
           </Form>
