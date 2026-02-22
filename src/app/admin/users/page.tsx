@@ -105,7 +105,7 @@ export default function Page() {
             <DropdownMenuLabel>Actions</DropdownMenuLabel>
             <DropdownMenuSeparator />
 
-            {hasPermission(`${modelName}:get-all`) && (
+            {hasPermission(`${modelName}:get-by-id`) && (
               <DropdownMenuItem onClick={() => router.push(pageRoute.details(id))}>
                 View Data
               </DropdownMenuItem>
@@ -183,9 +183,6 @@ export default function Page() {
 
       {/* 4. WRAPPER FILTER */}
       <div className="flex flex-col w-full">
-        <div className="px-8 pt-6 pb-0 flex justify-end">
-          <InstitutionFilter onSelect={(id) => setSelectedInstitutionId(id)} />
-        </div>
 
         <DynamicPage
           title={title}

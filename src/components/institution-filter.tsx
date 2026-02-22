@@ -99,20 +99,20 @@ export function InstitutionFilter({ onSelect }: Props) {
     };
 
     // JIKA BUKAN SUPER ADMIN: JANGAN TAMPILKAN APAPUN
-    if (!isSuperAdmin) return null;
+    // if (!isSuperAdmin) return null;
 
-    return (
-        <div className="flex items-center gap-2">
-            <span className="text-sm font-medium text-zinc-400">Filter:</span>
-            <AsyncSelect
-                styles={customStyles}
-                cacheOptions
-                defaultOptions
-                loadOptions={loadOptions}
-                placeholder="Semua Institusi"
-                isClearable
-                onChange={(option: any) => onSelect(option?.value || null)}
-            />
-        </div>
-    );
+    // return (
+    //     <div className="flex items-center gap-2">
+    //         <span className="text-sm font-medium text-zinc-400">Filter:</span>
+    //         <AsyncSelect
+    //             styles={customStyles}
+    //             cacheOptions
+    //             defaultOptions
+    //             loadOptions={loadOptions}
+    //             placeholder="Semua Institusi"
+    //             isClearable
+    //             onChange={(option: any) => onSelect(option?.value || null)}
+    //         />
+    //     </div>
+    // );
 }

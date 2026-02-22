@@ -104,7 +104,7 @@ export default function Page() {
           <DropdownMenuContent align="end">
             <DropdownMenuLabel>Actions</DropdownMenuLabel>
             <DropdownMenuSeparator />
-            {hasPermission(`${modelName}:get-all`) && (
+            {hasPermission(`${modelName}:get-by-id`) && (
               <DropdownMenuItem
                 onClick={() => router.push(pageRoute.details(id))}
               >

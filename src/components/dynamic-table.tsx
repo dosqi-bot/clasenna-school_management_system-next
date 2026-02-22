@@ -264,7 +264,7 @@ export function DynamicTable({
             </Button>
           )}
 
-          {/* {showExportAction && (
+          {showExportAction && (
             <Button>
               <Upload strokeWidth={3} /> Export
             </Button>
@@ -274,7 +274,7 @@ export function DynamicTable({
             <Button>
               <Download strokeWidth={3} /> Import
             </Button>
-          )} */}
+          )}
         </div>
         {/* Filter Table */}
         <div className="flex flex-wrap items-center gap-2 ml-auto">

@@ -47,10 +47,8 @@ export function AppSidebar({ sidebar, ...props }: AppSidebarProps) {
           className="hover:bg-white/10 text-white data-[state=open]:bg-transparent"
         >
           {/* Logo / Judul */}
-          <div className="grid flex-1 text-left leading-tight">
-            <span className="truncate font-bold text-2xl italic font-serif">
-              Clasenna
-            </span>
+          <div className="flex items-center gap-2">
+            <img src="/Clasenna.png" alt="" className="w-28" />
             <span className="truncate text-[10px] text-white/50">
               v1.0.0 @tetrabit
             </span>
