@@ -36,6 +36,35 @@ interface FilterElementProps {
     filterFields: FilterField[];
 }
 
+// 👇 1. TAMBAHKAN CUSTOM STYLES UNTUK SELECT 👇
+const customSelectStyles = {
+    control: (base: any, state: any) => ({
+        ...base,
+        backgroundColor: "#09090b", // bg-zinc-950
+        borderColor: state.isFocused ? "#a855f7" : "#27272a", // focus ungu, default border-zinc-800
+        color: "white",
+        borderRadius: "0.5rem",
+        boxShadow: "none",
+        "&:hover": { borderColor: "#a855f7" },
+    }),
+    menu: (base: any) => ({
+        ...base,
+        backgroundColor: "#09090b",
+        border: "1px solid #27272a",
+        zIndex: 9999,
+    }),
+    option: (base: any, state: any) => ({
+        ...base,
+        backgroundColor: state.isFocused ? "#27272a" : "#09090b",
+        color: "white",
+        cursor: "pointer",
+        "&:active": { backgroundColor: "#3f3f46" },
+    }),
+    singleValue: (base: any) => ({ ...base, color: "white" }),
+    input: (base: any) => ({ ...base, color: "white" }),
+    placeholder: (base: any) => ({ ...base, color: "#a1a1aa" }), // text-zinc-400
+};
+
 export function DynamicFilter({
     filters,
     filterFields,
@@ -62,20 +91,17 @@ export function DynamicFilter({
 
     const activeFilterCount = Object.values(filters).reduce((count, val) => {
         if (val === null || val === undefined || val === "") return count;
-
-        // Untuk date_range
         if (typeof val === "object" && val?.start === "" && val?.end === "") return count;
-
         return count + 1;
     }, 0);
 
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <Button variant="outline">
+                <Button variant="outline" className="border-zinc-800 bg-transparent text-white hover:bg-zinc-900">
                     Filters
                     {activeFilterCount > 0 && (
-                        <span className="ml-1 inline-flex items-center justify-center rounded-full bg-blue-600 px-2 py-0.5 text-xs font-semibold text-white">
+                        <span className="ml-1 inline-flex items-center justify-center rounded-full bg-purple-600 px-2 py-0.5 text-xs font-semibold text-white">
                             {activeFilterCount}
                         </span>
                     )}
@@ -83,7 +109,7 @@ export function DynamicFilter({
             </DialogTrigger>
             <DialogContent className="sm:max-w-lg">
                 <DialogHeader>
-                    <DialogTitle>Filter Data</DialogTitle>
+                    <DialogTitle className="text-white">Filter Data</DialogTitle>
                 </DialogHeader>
 
                 <div className="grid gap-4 py-4">
@@ -91,73 +117,68 @@ export function DynamicFilter({
                         const value = localFilters[field.key] ?? "";
                         return (
                             <div key={field.key} className="grid gap-2">
-                                <Label>{field.label}</Label>
+                                <Label className="text-zinc-300">{field.label}</Label>
 
-                                {/* Text / Number / Currency */}
+                                {/* 👇 2. TAMBAHKAN CLASS PADA INPUT BAWAAN 👇 */}
                                 {["text", "number", "currency"].includes(field.type) && (
                                     <Input
                                         type={field.type === "currency" ? "number" : field.type}
                                         value={value}
                                         placeholder={field.placeholder}
                                         onChange={(e) => handleChange(field.key, e.target.value)}
+                                        className="bg-zinc-950 border-zinc-800 text-white placeholder:text-zinc-600 focus-visible:ring-purple-600"
                                     />
                                 )}
 
-                                {/* Date */}
                                 {field.type === "date" && (
                                     <Input
                                         type="date"
                                         value={value}
                                         placeholder={field.placeholder}
                                         onChange={(e) => handleChange(field.key, e.target.value)}
+                                        className="bg-zinc-950 border-zinc-800 text-white [color-scheme:dark] focus-visible:ring-purple-600"
                                     />
                                 )}
 
-                                {/* Date Range */}
                                 {field.type === "date_range" && (
                                     <div className="flex gap-2">
                                         <Input
                                             type="date"
                                             value={value?.start || ""}
                                             placeholder="Start date"
-                                            onChange={(e) =>
-                                                handleChange(field.key, { ...value, start: e.target.value })
-                                            }
+                                            onChange={(e) => handleChange(field.key, { ...value, start: e.target.value })}
+                                            className="bg-zinc-950 border-zinc-800 text-white [color-scheme:dark] focus-visible:ring-purple-600"
                                         />
                                         <Input
                                             type="date"
                                             value={value?.end || ""}
                                             placeholder="End date"
-                                            onChange={(e) =>
-                                                handleChange(field.key, { ...value, end: e.target.value })
-                                            }
+                                            onChange={(e) => handleChange(field.key, { ...value, end: e.target.value })}
+                                            className="bg-zinc-950 border-zinc-800 text-white [color-scheme:dark] focus-visible:ring-purple-600"
                                         />
                                     </div>
                                 )}
 
-                                {/* Static Select */}
+                                {/* 👇 3. TERAPKAN CUSTOM STYLES PADA SELECT 👇 */}
                                 {field.type === "select" && (
                                     <Select
+                                        styles={customSelectStyles}
                                         value={field.options?.find((opt) => opt.value === value) || null}
-                                        onChange={(selected) =>
-                                            handleChange(field.key, selected?.value ?? "")
-                                        }
+                                        onChange={(selected) => handleChange(field.key, selected?.value ?? "")}
                                         options={field.options}
                                         placeholder={field.placeholder || "Select"}
                                         isClearable
                                     />
                                 )}
 
-                                {/* Async Select */}
                                 {field.type === "async-select" && (
                                     <AsyncSelect
+                                        styles={customSelectStyles}
                                         defaultOptions
                                         value={value}
                                         cacheOptions
                                         loadOptions={field.getDataOptions}
-                                        onChange={(selected) =>
-                                            handleChange(field.key, selected?.value ?? "")
-                                        }
+                                        onChange={(selected) => handleChange(field.key, selected?.value ?? "")}
                                         placeholder={field.placeholder || "Search..."}
                                         isClearable
                                     />
@@ -168,10 +189,12 @@ export function DynamicFilter({
                 </div>
 
                 <DialogFooter className="gap-2">
-                    <Button variant="ghost" onClick={resetFilters}>
+                    <Button variant="ghost" onClick={resetFilters} className="text-zinc-400 hover:text-white hover:bg-zinc-800">
                         Reset
                     </Button>
-                    <Button onClick={applyFilters}>Apply Filter</Button>
+                    <Button onClick={applyFilters} className="bg-purple-600 hover:bg-purple-700 text-white">
+                        Apply Filter
+                    </Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>
