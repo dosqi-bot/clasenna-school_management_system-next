@@ -1,0 +1,23 @@
+@layer base {
+  * {
+    border-color: var(--border);
+    outline-color: color-mix(in oklab, var(--ring) 50%, transparent);
+  }
+
+  body {
+    /* 👇 UBAH DI SINI: Menggunakan Linear Gradient dari Atas ke Bawah 👇 */
+    /* Ungu Gelap (#2e1065) dari atas sampai 40%, lalu transisi ke Hitam pekat di 85% */
+    background: linear-gradient(
+      to bottom,
+      #2e1065 0%,
+      #160a2c 40%,
+      #000000 85%
+    );
+    background-color: #000000;
+
+    min-height: 100vh;
+    color: var(--foreground);
+    background-attachment: fixed; /* Menjaga background tetap diam saat di-scroll */
+    font-family: var(--font-sans), sans-serif;
+  }
+}

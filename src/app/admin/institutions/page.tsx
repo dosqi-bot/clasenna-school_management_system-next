@@ -186,7 +186,7 @@ export default function Page() {
         breadcrumb={breadcrumb}
         filterFields={filterFields}
         columnFormats={columnFormats}
-        apiPath={`${apiPath}?status=active`}
+        apiPath={apiPath}
         pageRoute={pageRoute}
         showAddAction={true}
         showExportAction={false}

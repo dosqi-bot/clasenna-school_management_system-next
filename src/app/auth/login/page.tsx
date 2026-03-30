@@ -11,13 +11,6 @@ export default function Page() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
 
-  const textChunks = [
-    "PENGALAMAN BELAJAR",
-    "TERBAIK BERSAMA",
-    "CLASENNA.",
-    "MARI WUJUDKAN"
-  ];
-
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = e.currentTarget;
@@ -61,75 +54,18 @@ export default function Page() {
   };
 
   return (
-    <div className="relative w-full min-h-screen overflow-hidden  bg-gradient-to-b from-purple-950 to-black">
-      <style dangerouslySetInnerHTML={{
-        __html: `
-          @keyframes marquee-left {
-            0% { transform: translateX(0%); }
-            100% { transform: translateX(-50%); }
-          }
-          @keyframes marquee-right {
-            0% { transform: translateX(-50%); }
-            100% { transform: translateX(0%); }
-          }
-          .animate-marquee-left {
-            animation: marquee-left 60s linear infinite;
-            will-change: transform;
-          }
-          .animate-marquee-right {
-            animation: marquee-right 60s linear infinite;
-            will-change: transform;
-          }
-          .text-outline {
-            /* Garis lebih tipis & opacity sangat rendah agar elegan */
-            -webkit-text-stroke: 1px rgba(255, 255, 255, 0.12); 
-            color: transparent; 
-          }
-        `
-      }} />
-
-
-      <div className="hidden md:flex absolute inset-0 flex-col items-start justify-center overflow-hidden select-none pointer-events-none -ml-8">
-        <div className="flex flex-col justify-center w-full h-[65vh] overflow-hidden py-10">
-          {[...Array(30)].map((_, rowIndex) => {
-
-
-            const highlightIndex = (rowIndex + 3) % textChunks.length;
-
-            return (
-
-              <div key={rowIndex} className="flex whitespace-nowrap mb-4 opacity-90">
-                <div className={rowIndex % 2 === 0 ? "animate-marquee-left flex" : "animate-marquee-right flex"}>
-
-
-                  {[...Array(12)].map((_, colIndex) => (
-                    <div
-                      key={colIndex}
-
-                      className="text-xl lg:text-[26px] font-bold tracking-wide mx-2 flex items-center gap-2.5 uppercase leading-none"
-                    >
-                      {textChunks.map((chunk, chunkIndex) => (
-                        <span
-                          key={chunkIndex}
-                          className={
-                            chunkIndex === highlightIndex
-                              ? "text-white"
-                              : "text-outline"
-                          }
-                        >
-                          {chunk}
-                        </span>
-                      ))}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            );
-          })}
-        </div>
+    <div className="relative w-full min-h-screen overflow-hidden bg-gradient-to-b from-[#3b0764] via-[#3b0764] via-40% to-black to-70%">
+      <div className="hidden md:flex absolute inset-0 items-center justify-start overflow-hidden select-none pointer-events-none px-12">
+        <img
+          src="/login-bg.png"
+          alt="Clasenna Background"
+          className="w-full max-w-[800px] object-contain opacity-90"
+        />
       </div>
+
+
       <div className="relative z-10 flex min-h-screen justify-end">
-        <div className="w-150 h-screen bg-gradient-to-b from-purple-950 to-black flex items-center px-12 shadow-2xl">
+        <div className="w-150 h-screen bg-transparent flex items-center px-12">
           <LoginForm onSubmit={handleSubmit} loading={loading} />
         </div>
       </div>

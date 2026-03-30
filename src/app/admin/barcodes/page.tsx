@@ -93,7 +93,7 @@ export default function Page() {
         apiPath={apiPath}
         pageRoute={pageRoute}
         showAddAction={true}
-        queryWithTenandID={false} // Jaga-jaga error tenant_id
+        queryWithTenandID={false}
       />
     </SidebarProvider>
   );

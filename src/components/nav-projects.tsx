@@ -27,20 +27,25 @@ export function NavProjects({
   const { isMobile } = useSidebar()
 
   return (
-    <SidebarGroup className="group-data-[collapsible=icon]:hidden">
+    // 👇 1. HAPUS class "group-data-[collapsible=icon]:hidden" di sini 👇
+    <SidebarGroup>
+
+      {/* Teks "Highlight" ini akan otomatis disembunyikan oleh template saat sidebar mengecil */}
       <SidebarGroupLabel>Highlight</SidebarGroupLabel>
+
       <SidebarMenu>
         {projects.map((item) => (
           <SidebarMenuItem key={item.title}>
-            <SidebarMenuButton asChild>
+            {/* 👇 2. Tambahkan tooltip={item.title} agar namanya melayang saat di-hover pada mode icon 👇 */}
+            <SidebarMenuButton asChild tooltip={item.title}>
               <a
                 href={item.url}
                 className={cn(
-                  "flex items-center px-4 py-2 rounded hover:bg-muted",
-                  item.isActive && "bg-accent-foreground font-medium text-white"
+                  "flex items-center gap-2 rounded-md hover:bg-white/10 transition-colors",
+                  item.isActive && "bg-purple-600 font-medium text-white hover:bg-purple-700"
                 )}
               >
-                <item.icon />
+                <item.icon className="size-4 flex-shrink-0" />
                 <span>{item.title}</span>
               </a>
             </SidebarMenuButton>

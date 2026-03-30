@@ -84,8 +84,12 @@
   }
 
   body {
-    /* Gradient Figma: Ungu Gelap di Kiri Atas -> Hitam di Kanan Bawah */
-    background: radial-gradient(circle at 10% 10%, #2e1065 0%, #000000 70%);
+    background: linear-gradient(
+      to bottom,
+      #2e1065 0%,
+      #160a2c 40%,
+      #000000 85%
+    );
     background-color: #000000;
 
     min-height: 100vh;

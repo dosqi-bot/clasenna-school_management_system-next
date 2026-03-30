@@ -8,11 +8,13 @@ import {
   SidebarContent,
   SidebarFooter,
   SidebarHeader,
-  SidebarMenuButton,
   SidebarRail,
+  SidebarMenu,
+  SidebarMenuItem,
+  SidebarMenuButton,
 } from "@/components/ui/sidebar";
 import { NavProjects } from "./nav-projects";
-import { Building2, LogOut } from "lucide-react"; // Import icon logout
+import { LogOut, Hexagon } from "lucide-react";
 
 interface AppSidebarProps extends React.ComponentProps<typeof Sidebar> {
   sidebar: {
@@ -42,18 +44,24 @@ export function AppSidebar({ sidebar, ...props }: AppSidebarProps) {
   return (
     <Sidebar collapsible="icon" {...props}>
       <SidebarHeader>
-        <SidebarMenuButton
-          size="lg"
-          className="hover:bg-white/10 text-white data-[state=open]:bg-transparent"
-        >
-          {/* Logo / Judul */}
-          <div className="flex items-center gap-2">
-            <img src="/Clasenna.png" alt="" className="w-28" />
-            <span className="truncate text-[10px] text-white/50">
-              v1.0.0 @tetrabit
-            </span>
-          </div>
-        </SidebarMenuButton>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              size="lg"
+              className="hover:bg-white/10 text-white data-[state=open]:bg-transparent"
+            >
+              {/* <div className="flex aspect-square size-8 items-center justify-center rounded-lg">
+                <Hexagon className="size-6 text-purple-400" />
+              </div> */}
+              <div className="grid flex-1 text-left leading-tight">
+                <img src="/Clasenna.png" alt="Clasenna" className="w-24 mb-1" />
+                <span className="truncate text-[10px] text-white/50">
+                  v1.0.0 @tetrabit
+                </span>
+              </div>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
       </SidebarHeader>
 
       <SidebarContent>
@@ -63,21 +71,20 @@ export function AppSidebar({ sidebar, ...props }: AppSidebarProps) {
         {sidebar?.navMain?.length >= 1 && <NavMain items={sidebar.navMain} />}
       </SidebarContent>
 
-      <SidebarFooter className="p-4">
-        {/* 👇 KOTAK BUSINESS PLAN (Sesuai Figma) */}
+      <SidebarFooter>
 
-
-        {/* Tombol Logout Manual agar mirip Figma */}
-        <button
-          onClick={handleLogout}
-          className="flex items-center gap-2 text-white/70 hover:text-white hover:bg-white/10 p-2 rounded-md transition-colors w-full"
-        >
-          <LogOut className="size-4" />
-          <span className="text-sm font-medium">Logout</span>
-        </button>
-
-        {/* User Nav (Disembunyikan atau ditaruh di Header sesuai Figma, tapi biarkan disini sebagai opsi) */}
-        {/* <NavUser user={sidebar?.user} handleLogout={handleLogout} /> */}
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              onClick={handleLogout}
+              tooltip="Logout"
+              className="text-white/70 hover:text-white hover:bg-white/10 transition-colors"
+            >
+              <LogOut className="size-5" />
+              <span>Logout</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>

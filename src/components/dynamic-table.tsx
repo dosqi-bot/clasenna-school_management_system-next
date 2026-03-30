@@ -414,7 +414,7 @@ export function DynamicTable({
               <SelectTrigger className="h-8 w-[80px]">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent side="top">
+              <SelectContent side="bottom">
                 {[25, 50, 100].map((pageSize) => (
                   <SelectItem key={pageSize} value={String(pageSize)}>
                     {pageSize}

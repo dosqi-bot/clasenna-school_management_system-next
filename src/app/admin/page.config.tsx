@@ -14,6 +14,10 @@ import {
   ClipboardCheck,
   FileQuestion,
   Clock,
+  BookOpenIcon,
+  Book,
+  GraduationCap,
+  Layers,
 } from "lucide-react";
 
 interface UserData {
@@ -22,112 +26,124 @@ interface UserData {
   email: string;
 }
 
-interface NavItem {
-  title: string;
-  url: string;
-  icon: React.ElementType;
-  isActive: boolean;
-  permission?: string;
-}
-
-const getNavItems = (pathname: string): NavItem[] => [
-  {
-    title: "Dashboard",
-    url: "/",
-    icon: LayoutDashboard,
-    isActive: pathname === "/",
-    // no permission = always visible
-  },
-  {
-    title: "User",
-    url: "/admin/users",
-    icon: Users,
-    isActive: pathname === "/admin/users",
-    permission: "users:get-all",
-  },
-  {
-    title: "Role",
-    url: "/admin/roles",
-    icon: Shield,
-    isActive: pathname === "/admin/roles",
-    permission: "roles:get-all",
-  },
-  {
-    title: "Institution",
-    url: "/admin/institutions",
-    icon: Building,
-    isActive: pathname === "/admin/institutions",
-    permission: "institutions:get-all",
-  },
-  {
-    title: "Subscription",
-    url: "/admin/subscriptions",
-    icon: CalendarCheck,
-    isActive: pathname === "/admin/subscriptions",
-    permission: "subscriptions:get-all",
-  },
-  {
-    title: "Plan",
-    url: "/admin/plans",
-    icon: Package,
-    isActive: pathname === "/admin/plans",
-    permission: "plans:get-all",
-  },
-  {
-    title: "Transaction",
-    url: "/admin/transactions",
-    icon: CreditCard,
-    isActive: pathname === "/admin/transactions",
-    permission: "transactions:get-all",
-  },
-  {
-    title: "QR Codes",
-    url: "/admin/barcodes",
-    icon: Barcode,
-    isActive: pathname === "/admin/barcodes",
-    permission: "qrs:get-all",
-  },
-  {
-    title: "Learning Group Members",
-    url: "/admin/learning-group-members",
-    icon: UserCheck,
-    isActive: pathname === "/admin/learning-group-members",
-    permission: "learning-group-members:get-all",
-  },
-  {
-    title: "Attendance Logs",
-    url: "/admin/attendance-logs",
-    icon: ClipboardCheck,
-    isActive: pathname === "/admin/attendance-logs",
-    permission: "attendance-logs:get-all",
-  },
-  {
-    title: "Learning Group",
-    url: "/admin/learning-groups",
-    icon: Users,
-    isActive: pathname === "/admin/learning-groups",
-    permission: "learning-groups:get-all",
-  },
-  {
-    title: "Quizzes",
-    url: "/admin/quizzes",
-    icon: FileQuestion,
-    isActive: pathname === "/admin/quizzes",
-    permission: "quizzes:get-all",
-  },
-  {
-    title: "Quiz Sessions",
-    url: "/admin/quiz-sessions",
-    icon: Clock,
-    isActive: pathname === "/admin/quiz-sessions",
-    permission: "quiz-sessions:get-all",
-  },
-];
-
 export function getSidebar(pathname: string, user?: UserData) {
-  const filteredItems = getNavItems(pathname).filter(
-    (item) => !item.permission || hasPermission(item.permission)
-  );
+
+
+  const isActive = (url: string) => pathname === url || pathname.startsWith(`${url}/`);
+
+
+  const projects = [
+    {
+      title: "Dashboard",
+      url: "/admin",
+      icon: LayoutDashboard,
+      isActive: pathname === "/admin" || pathname === "/",
+    },
+  ].filter(item => hasPermission("dashboard:get-all") || true);
+
+
+  const navMain = [
+    {
+      title: "User Management",
+      url: "#",
+      icon: Users,
+      items: [
+        {
+          title: "User List",
+          url: "/admin/users",
+          permission: "users:get-all",
+        },
+        {
+          title: "Role & Permission",
+          url: "/admin/roles",
+          permission: "roles:get-all",
+        },
+      ].filter(sub => !sub.permission || hasPermission(sub.permission)),
+    },
+    {
+      title: "Academic Setup",
+      url: "#",
+      icon: Building,
+      items: [
+        {
+          title: "Institution",
+          url: "/admin/institutions",
+          permission: "institutions:get-all",
+        },
+        {
+          title: "Learning Group",
+          url: "/admin/learning-groups",
+          permission: "learning-groups:get-all",
+        },
+        {
+          title: "QR Codes",
+          url: "/admin/barcodes",
+          permission: "qrs:get-all",
+        },
+      ].filter(sub => !sub.permission || hasPermission(sub.permission)),
+    },
+    {
+      title: "Learning Content",
+      url: "#",
+      icon: BookOpenIcon,
+      items: [
+        {
+          title: "Resources",
+          url: "/admin/learning-resources",
+          permission: "learning-resources:get-all",
+        },
+        {
+          title: "Members",
+          url: "/admin/learning-group-members",
+          permission: "learning-group-members:get-all",
+        },
+        {
+          title: "Attendance Logs",
+          url: "/admin/attendance-logs",
+          permission: "attendance-logs:get-all",
+        },
+      ].filter(sub => !sub.permission || hasPermission(sub.permission)),
+    },
+    {
+      title: "Examination",
+      url: "#",
+      icon: FileQuestion,
+      items: [
+        {
+          title: "Quizzes",
+          url: "/admin/quizzes",
+          permission: "quizzes:get-all",
+        },
+        {
+          title: "Quiz Sessions",
+          url: "/admin/quiz-sessions",
+          permission: "quiz-sessions:get-all",
+        },
+      ].filter(sub => !sub.permission || hasPermission(sub.permission)),
+    },
+    {
+      title: "Billing & Plans",
+      url: "#",
+      icon: CreditCard,
+      items: [
+        {
+          title: "Subscription",
+          url: "/admin/subscriptions",
+          permission: "subscriptions:get-all",
+        },
+        {
+          title: "Plan List",
+          url: "/admin/plans",
+          permission: "plans:get-all",
+        },
+        {
+          title: "Transactions",
+          url: "/admin/transactions",
+          permission: "transactions:get-all",
+        },
+      ].filter(sub => !sub.permission || hasPermission(sub.permission)),
+    },
+  ].filter(group => group.items.length > 0);
 
   return {
     user: {
@@ -135,7 +151,7 @@ export function getSidebar(pathname: string, user?: UserData) {
       email: user?.email ?? "-",
       avatar: "",
     },
-    projects: filteredItems,
-    navMain: [],
+    projects: projects,
+    navMain: navMain,
   };
 }

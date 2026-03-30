@@ -4,12 +4,8 @@ import { toTitleCase } from "@/lib/helper";
 
 export const title = "Institution Management";
 
-// 1. ALAMAT API (BACKEND)
-// Digunakan untuk fetch data ke /api/institutions
-export const apiPath = "/api/institutions";
 
-// 2. ALAMAT TAMPILAN (UI / FRONTEND)
-// Digunakan untuk navigasi browser (router.push)
+export const apiPath = "/api/institutions";
 const uiPath = "/admin/institutions";
 
 export const breadcrumb = [{ name: "Institution Management", href: uiPath }];
@@ -17,7 +13,6 @@ export const breadcrumb = [{ name: "Institution Management", href: uiPath }];
 export const pageRoute = {
   list: uiPath,
   add: `${uiPath}/add`,
-  // Gunakan uiPath agar linknya benar: /admin/institutions/123/edit
   edit: (id: string) => `${uiPath}/${id}/edit`,
   details: (id: string) => `${uiPath}/${id}`,
 };
@@ -102,10 +97,14 @@ export const filterFields: FilterField[] = [
     placeholder: "Search by address",
   },
   {
-    key: "status.ilike",
+    key: "status",
     label: "Status",
-    type: "text",
-    placeholder: "Search by status",
+    type: "select",
+    options: [
+      { label: "Active", value: "active" },
+      { label: "Inactive", value: "inactive" },
+    ],
+    placeholder: "Select status",
   },
   {
     key: "created_at",
