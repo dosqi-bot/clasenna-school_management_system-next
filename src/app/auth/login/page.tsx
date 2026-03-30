@@ -54,19 +54,29 @@ export default function Page() {
   };
 
   return (
+    // Background utama menggunakan gradasi yang sudah disepakati
     <div className="relative w-full min-h-screen overflow-hidden bg-gradient-to-b from-[#3b0764] via-[#3b0764] via-40% to-black to-70%">
-      <div className="hidden md:flex absolute inset-0 items-center justify-start overflow-hidden select-none pointer-events-none px-12">
+
+      {/* 1. Background SVG: Digeser ke kiri sedikit agar highlight putih lebih ke tengah */}
+      <div className="hidden md:flex absolute inset-y-0 left-0 w-[70%] items-center overflow-hidden select-none pointer-events-none">
         <img
-          src="/login-bg.png"
+          src="/login_bg.svg"
           alt="Clasenna Background"
-          className="w-full max-w-[800px] object-contain opacity-90"
+          // object-left-1/4 akan mendorong gambar sedikit ke kiri
+          className="w-full h-full object-cover object-[-150px_center] opacity-80"
         />
       </div>
 
-
+      {/* 2. Container Panel Login */}
       <div className="relative z-10 flex min-h-screen justify-end">
-        <div className="w-150 h-screen bg-transparent flex items-center px-12">
-          <LoginForm onSubmit={handleSubmit} loading={loading} />
+        {/* - bg-[#3b0764]: Warna ungu solid (tidak transparan)
+            - shadow-[-80px_0px_100px_rgba(0,0,0,0.8)]: Bayangan hitam besar ke arah kiri 
+            - border-l: Garis tipis untuk memberi kesan kedalaman (depth)
+        */}
+        <div className="w-[450px] lg:w-[550px] h-screen bg-gradient-to-b from-[#3b0764] via-[#3b0764] via-40% to-black to-70% flex items-center px-12 relative shadow-[-100px_0px_120px_10px_rgba(0,0,0,0.9)] border-l border-white/5">
+          <div className="w-full">
+            <LoginForm onSubmit={handleSubmit} loading={loading} />
+          </div>
         </div>
       </div>
     </div>
