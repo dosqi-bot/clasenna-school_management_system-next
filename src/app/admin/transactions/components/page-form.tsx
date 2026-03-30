@@ -4,7 +4,7 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, Fragment } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
@@ -29,26 +29,56 @@ import {
 import { PageBreadcrumb } from "@/components/dynamic-page";
 import { pageRoute, title, apiPath } from "../page.config";
 import AsyncSelect from "react-select/async";
+import Select from "react-select";
 
-// --- CUSTOM STYLES SELECT ---
+
 const customStyles = {
+  // 1. KOTAK INPUT UTAMA
   control: (base: any, state: any) => ({
     ...base,
-    backgroundColor: state.isDisabled ? "#f4f4f5" : "white",
-    borderColor: "#e4e4e7",
-    boxShadow: "none",
-    "&:hover": { borderColor: "#e4e4e7" },
-    ring: state.isFocused ? "2px solid #000" : "none",
+    backgroundColor: state.isDisabled ? "#2e1065" : "#2e1065",
+    borderColor: state.isFocused ? "#a855f7" : "#581c87",
+    color: "white",
     borderRadius: "0.5rem",
     minHeight: "2.5rem",
     fontSize: "0.875rem",
-    paddingLeft: "0.2rem",
-    paddingRight: "0.2rem",
+    boxShadow: "none",
+    "&:hover": { borderColor: "#a855f7" },
   }),
-  menu: (base: any) => ({ ...base, zIndex: 9999 }),
-  placeholder: (base: any) => ({ ...base, color: "#71717a" }),
-  singleValue: (base: any) => ({ ...base, color: "#09090b" }),
+  // 2. MENU DROPDOWN
+  menu: (base: any) => ({
+    ...base,
+    backgroundColor: "#2e1065",
+    border: "1px solid #581c87",
+    zIndex: 9999,
+  }),
+  // 3. ITEM PILIHAN
+  option: (base: any, state: any) => ({
+    ...base,
+    backgroundColor: state.isFocused ? "#5b21b6" : "#2e1065",
+    color: "white",
+    cursor: "pointer",
+    "&:active": { backgroundColor: "#7c3aed" },
+  }),
+  // 4. TEKS TERPILIH
+  singleValue: (base: any) => ({ ...base, color: "white" }),
+  // 5. INPUT TEXT SAAT KETIK
+  input: (base: any) => ({ ...base, color: "white" }),
+  // 6. PLACEHOLDER
+  placeholder: (base: any) => ({ ...base, color: "#c4b5fd" }),
 };
+
+const paymentOptions = [
+  { value: "bank_transfer", label: "Bank Transfer" },
+  { value: "gateway", label: "Gateway" },
+  { value: "cash", label: "Cash" }
+];
+
+const transactionOptions = [
+  { value: "subscription", label: "Subscription" },
+  { value: "renewal", label: "Renewal" },
+  { value: "refund", label: "Refund" }
+];
 
 // --- SCHEMA ---
 const formSchema = z.object({
@@ -118,6 +148,9 @@ export default function PageForm({
     try {
       const url = new URL(`/api/subscriptions`, window.location.origin);
       url.searchParams.append("limit", "10");
+      if (inputValue) {
+        // Sesuaikan parameter search backend jika perlu
+      }
       const res = await fetch(url.toString(), {
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -148,24 +181,17 @@ export default function PageForm({
       let payload: any;
 
       if (id) {
-        // --- LOGIKA KHUSUS EDIT (SESUAI SWAGGER) ---
-        // Swagger hanya minta: paid_at, payment_method, reference_code
         payload = {
           payment_method: data.payment_method,
           reference_code: data.reference_code,
-          // Kita auto-generate paid_at ke "sekarang" karena form tidak punya inputnya
-          // dan Swagger mewajibkannya.
           paid_at: new Date().toISOString()
         };
       } else {
-        // --- LOGIKA CREATE (Kirim Semua) ---
         payload = {
           ...data,
           amount: Number(data.amount),
         };
       }
-
-      console.log("🚀 SENDING PAYLOAD:", payload);
 
       const res = await fetch(url, {
         method: id ? "PUT" : "POST",
@@ -177,7 +203,6 @@ export default function PageForm({
       });
 
       const json = await res.json();
-      console.log("📥 SERVER RESPONSE:", json);
 
       if (!res.ok) {
         if (json.errors && typeof json.errors === 'object') {
@@ -236,44 +261,34 @@ export default function PageForm({
 
   return (
     <SidebarInset>
-      <header className="flex h-16 items-center gap-2">
-        <div className="flex items-center gap-2 px-4 overflow-hidden">
-          <SidebarTrigger className="-ml-1" />
-          {breadcrumb && (
-            <>
-              <Separator orientation="vertical" className="mr-1 h-4" />
-              <Breadcrumb className="whitespace-nowrap overflow-hidden text-ellipsis">
-                <BreadcrumbList>
-                  {breadcrumb.map((item, index) => (
-                    <div key={index} className="flex items-center">
-                      <BreadcrumbItem className="hidden md:block">
-                        <BreadcrumbLink href={item.href}>
-                          {item.name}
-                        </BreadcrumbLink>
-                      </BreadcrumbItem>
-                      {index + 1 !== breadcrumb.length && (
-                        <BreadcrumbSeparator className="hidden md:block ml-1" />
-                      )}
-                    </div>
-                  ))}
-                </BreadcrumbList>
-              </Breadcrumb>
-            </>
-          )}
-        </div>
+      <header className="flex h-16 items-center gap-2 px-4 border-b border-zinc-800">
+        <SidebarTrigger className="-ml-1" />
+        <Separator orientation="vertical" className="mr-1 h-4 bg-zinc-700" />
+        <Breadcrumb>
+          <BreadcrumbList>
+            {breadcrumb?.map((item, index) => (
+              <Fragment key={index}>
+                <BreadcrumbItem className="hidden md:block">
+                  <BreadcrumbLink href={item.href} className="text-zinc-400 hover:text-white">
+                    {item.name}
+                  </BreadcrumbLink>
+                </BreadcrumbItem>
+                {index + 1 !== breadcrumb.length && (
+                  <BreadcrumbSeparator className="hidden md:block ml-1 text-zinc-600" />
+                )}
+              </Fragment>
+            ))}
+          </BreadcrumbList>
+        </Breadcrumb>
       </header>
 
       <main className="w-full px-6 py-8">
         <div className="max-w-3xl mx-auto space-y-6">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight">
-              {id
-                ? isDetail
-                  ? `Detail ${title}`
-                  : `Edit ${title}`
-                : `Create ${title}`}
+            <h1 className="text-2xl font-semibold tracking-tight text-white">
+              {id ? (isDetail ? `Detail ${title}` : `Edit ${title}`) : `Create ${title}`}
             </h1>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm text-zinc-400">
               {isDetail ? "" : `Input data transaksi pembayaran.`}
             </p>
           </div>
@@ -281,17 +296,16 @@ export default function PageForm({
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
 
-              {/* Subscription ID (Searchable) - DISABLED SAAT EDIT */}
               <FormField
                 control={form.control}
                 name="subscription_id"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Subscription ID</FormLabel>
+                    <FormLabel className="text-zinc-200">Subscription ID</FormLabel>
                     <FormControl>
                       <AsyncSelect
                         styles={customStyles}
-                        isDisabled={isDetail || !!id} // Disabled jika mode edit
+                        isDisabled={isDetail || !!id}
                         cacheOptions
                         defaultOptions
                         loadOptions={loadSubscriptions}
@@ -310,21 +324,21 @@ export default function PageForm({
               />
 
               <div className="grid grid-cols-2 gap-4">
-                {/* Amount - DISABLED SAAT EDIT */}
                 <FormField
                   control={form.control}
                   name="amount"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Amount (IDR)</FormLabel>
+                      <FormLabel className="text-zinc-200">Amount (IDR)</FormLabel>
                       <FormControl>
                         <Input
                           type="number"
-                          disabled={isDetail || !!id} // Disabled jika mode edit
+                          disabled={isDetail || !!id}
                           placeholder="0"
                           {...field}
                           value={field.value as number ?? ""}
                           onChange={(e) => field.onChange(e.target.value)}
+                          className=" text-white placeholder:text-zinc-500 focus-visible:ring-purple-600"
                         />
                       </FormControl>
                       <FormMessage />
@@ -332,18 +346,18 @@ export default function PageForm({
                   )}
                 />
 
-                {/* Reference Code - BOLEH DIEDIT */}
                 <FormField
                   control={form.control}
                   name="reference_code"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Reference Code</FormLabel>
+                      <FormLabel className="text-zinc-200">Reference Code</FormLabel>
                       <FormControl>
                         <Input
                           disabled={isDetail}
                           placeholder="e.g. INV/2025/001"
                           {...field}
+                          className=" text-white placeholder:text-zinc-500 focus-visible:ring-purple-600"
                         />
                       </FormControl>
                       <FormMessage />
@@ -353,48 +367,44 @@ export default function PageForm({
               </div>
 
               <div className="grid grid-cols-2 gap-4">
-                {/* Payment Method - BOLEH DIEDIT */}
                 <FormField
                   control={form.control}
                   name="payment_method"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Payment Method</FormLabel>
+                      <FormLabel className="text-zinc-200">Payment Method</FormLabel>
                       <FormControl>
-                        <select
-                          className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                          disabled={isDetail}
-                          value={field.value}
-                          onChange={(e) => field.onChange(e.target.value)}
-                        >
-                          <option value="bank_transfer">Bank Transfer</option>
-                          <option value="gateway">Gateway</option>
-                          <option value="cash">Cash</option>
-                        </select>
+
+                        <Select
+                          styles={customStyles}
+                          isDisabled={isDetail}
+                          options={paymentOptions}
+                          value={paymentOptions.find(opt => opt.value === field.value)}
+                          onChange={(option: any) => field.onChange(option?.value || "")}
+                          placeholder="Select Payment..."
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
 
-                {/* Transaction Type - DISABLED SAAT EDIT */}
                 <FormField
                   control={form.control}
                   name="transaction_type"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Transaction Type</FormLabel>
+                      <FormLabel className="text-zinc-200">Transaction Type</FormLabel>
                       <FormControl>
-                        <select
-                          className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                          disabled={isDetail || !!id} // Disabled jika mode edit
-                          value={field.value}
-                          onChange={(e) => field.onChange(e.target.value)}
-                        >
-                          <option value="subscription">Subscription</option>
-                          <option value="renewal">Renewal</option>
-                          <option value="refund">Refund</option>
-                        </select>
+
+                        <Select
+                          styles={customStyles}
+                          isDisabled={isDetail || !!id}
+                          options={transactionOptions}
+                          value={transactionOptions.find(opt => opt.value === field.value)}
+                          onChange={(option: any) => field.onChange(option?.value || "")}
+                          placeholder="Select Transaction..."
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -407,20 +417,22 @@ export default function PageForm({
                   type="button"
                   variant="outline"
                   onClick={() => router.push(redirect ?? pageRoute.list)}
+                  className="border-zinc-700 bg-transparent text-white hover:bg-zinc-800 hover:text-white"
                 >
                   Back
                 </Button>
-                <Button type="submit" disabled={loading} hidden={isDetail}>
+                <Button
+                  type="submit"
+                  disabled={loading}
+                  hidden={isDetail}
+                  className="bg-purple-600 hover:bg-purple-700 text-white"
+                >
                   {loading ? (
                     <>
                       <Loader2Icon className="animate-spin mr-2 h-4 w-4" />{" "}
                       Loading...
                     </>
-                  ) : id ? (
-                    "Edit"
-                  ) : (
-                    "Save"
-                  )}
+                  ) : id ? "Edit" : "Save"}
                 </Button>
               </div>
             </form>

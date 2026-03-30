@@ -70,8 +70,8 @@ export default function PageForm({
     // 1. KOTAK INPUT UTAMA
     control: (base: any, state: any) => ({
       ...base,
-      backgroundColor: isDetail ? "#2e1065" : "#2e1065", // Background Ungu Gelap
-      borderColor: state.isFocused ? "#a855f7" : "#581c87", // Border Ungu Neon saat fokus
+      backgroundColor: isDetail ? "#2e1065" : "#2e1065",
+      borderColor: state.isFocused ? "#a855f7" : "#581c87",
       color: "white",
       borderRadius: "0.5rem",
       minHeight: "2.5rem",
@@ -84,7 +84,7 @@ export default function PageForm({
     // 2. MENU DROPDOWN
     menu: (base: any) => ({
       ...base,
-      backgroundColor: "#2e1065", // Background Menu Ungu Gelap
+      backgroundColor: "#2e1065",
       border: "1px solid #581c87",
       zIndex: 9999,
     }),
@@ -274,10 +274,10 @@ export default function PageForm({
       <main className="w-full px-6 py-8">
         <div className="max-w-3xl mx-auto space-y-6">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-white">
+            <h1 className="text-2xl font-semibold tracking-tight">
               {id ? (isDetail ? `Detail ${title}` : `Edit ${title}`) : `Create ${title}`}
             </h1>
-            <p className="text-sm text-zinc-400">
+            <p className="text-sm text-muted-foreground">
               {isDetail ? "" : "Lengkapi data subscription di bawah ini."}
             </p>
           </div>
@@ -353,7 +353,7 @@ export default function PageForm({
                           type="date"
                           disabled={isDetail}
                           {...field}
-                          className="bg-zinc-950 border-zinc-800 text-white placeholder:text-zinc-500 [color-scheme:dark]"
+                          className=" text-white placeholder:text-zinc-500 [color-scheme:dark]"
                         />
                       </FormControl>
                       <FormMessage />
@@ -372,7 +372,7 @@ export default function PageForm({
                           type="date"
                           disabled={isDetail}
                           {...field}
-                          className="bg-zinc-950 border-zinc-800 text-white placeholder:text-zinc-500 [color-scheme:dark]"
+                          className=" text-white placeholder:text-zinc-500 [color-scheme:dark]"
                         />
                       </FormControl>
                       <FormMessage />
@@ -390,7 +390,7 @@ export default function PageForm({
                     <FormControl>
                       <select
                         // Style Dark Mode untuk Select Biasa
-                        className="flex h-10 w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="flex h-10 w-full rounded-md border  px-3 py-2 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                         disabled={isDetail}
                         value={field.value}
                         onChange={(e) => field.onChange(e.target.value)}
@@ -409,7 +409,7 @@ export default function PageForm({
                 control={form.control}
                 name="is_renewal"
                 render={({ field }) => (
-                  <FormItem className="flex flex-row items-center justify-between rounded-lg border border-zinc-800 bg-zinc-900/50 p-4">
+                  <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
                     <div className="space-y-0.5">
                       <FormLabel className="text-base text-zinc-200">Renewal</FormLabel>
                       <div className="text-sm text-zinc-400">

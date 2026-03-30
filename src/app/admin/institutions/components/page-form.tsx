@@ -32,13 +32,13 @@ import { pageRoute, title, apiPath } from "../page.config";
 // --- 1. SKEMA VALIDASI (Sesuai Gambar Swagger) ---
 const formSchema = z.object({
   name: z.string().min(1, "Name is required"),
-  email: z.string().email("Invalid email address"), // Wajib ada sesuai gambar
+  email: z.string().email("Invalid email address"),
   address: z.string().min(1, "Address is required"),
-  // z.coerce.number() mengubah input string jadi number otomatis
+
   latitude: z.coerce.number(),
   longitude: z.coerce.number(),
   status: z.string().optional(),
-  file: z.any().optional(), // Untuk Upload File
+  file: z.any().optional(),
 });
 
 export interface Props {

@@ -154,7 +154,7 @@ export default function PageForm({ id, defaultValues, isDetail, breadcrumb }: Pr
   return (
     <SidebarInset>
       <header className="flex h-16 items-center gap-2 px-4 border-b border-zinc-800">
-        <SidebarTrigger className="-ml-1" />
+        <SidebarTrigger className="-ml-1 text-white" />
         <Separator orientation="vertical" className="mr-1 h-4 bg-zinc-700" />
         <Breadcrumb>
           <BreadcrumbList>
@@ -192,13 +192,15 @@ export default function PageForm({ id, defaultValues, isDetail, breadcrumb }: Pr
                     <FormLabel className="text-zinc-200">Type</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value} disabled={isDetail}>
                       <FormControl>
-                        <SelectTrigger className="bg-zinc-950 border-zinc-800 text-white focus:ring-purple-600">
+                        {/* 👇 Warna Ungu Gelap (#2e1065) & Border Ungu (#581c87) 👇 */}
+                        <SelectTrigger className="bg-[#2e1065] border-[#581c87] text-white hover:border-[#a855f7] focus:ring-0 focus:border-[#a855f7]">
                           <SelectValue placeholder="Select Type" />
                         </SelectTrigger>
                       </FormControl>
-                      <SelectContent className="bg-zinc-950 border-zinc-800 text-white">
-                        <SelectItem value="attendance" className="focus:bg-zinc-900 focus:text-white cursor-pointer">Attendance</SelectItem>
-                        <SelectItem value="quiz" className="focus:bg-zinc-900 focus:text-white cursor-pointer">Quiz</SelectItem>
+                      {/* 👇 Background menu dropdown Ungu Gelap 👇 */}
+                      <SelectContent className="bg-[#2e1065] border-[#581c87] text-white shadow-xl">
+                        <SelectItem value="attendance" className="focus:bg-[#5b21b6] focus:text-white cursor-pointer">Attendance</SelectItem>
+                        <SelectItem value="quiz" className="focus:bg-[#5b21b6] focus:text-white cursor-pointer">Quiz</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -211,13 +213,15 @@ export default function PageForm({ id, defaultValues, isDetail, breadcrumb }: Pr
                     <FormLabel className="text-zinc-200">Learning Group</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value} disabled={isDetail}>
                       <FormControl>
-                        <SelectTrigger className="bg-zinc-950 border-zinc-800 text-white focus:ring-purple-600">
+                        {/* 👇 Warna Ungu Gelap (#2e1065) & Border Ungu (#581c87) 👇 */}
+                        <SelectTrigger className="bg-[#2e1065] border-[#581c87] text-white hover:border-[#a855f7] focus:ring-0 focus:border-[#a855f7]">
                           <SelectValue placeholder="Select Group" />
                         </SelectTrigger>
                       </FormControl>
-                      <SelectContent className="bg-zinc-950 border-zinc-800 text-white">
+                      {/* 👇 Background menu dropdown Ungu Gelap 👇 */}
+                      <SelectContent className="bg-[#2e1065] border-[#581c87] text-white shadow-xl">
                         {learningGroups.map((g) => (
-                          <SelectItem key={g.id} value={g.id} className="focus:bg-zinc-900 focus:text-white cursor-pointer">
+                          <SelectItem key={g.id} value={g.id} className="focus:bg-[#5b21b6] focus:text-white cursor-pointer">
                             {g.name}
                           </SelectItem>
                         ))}
@@ -229,17 +233,17 @@ export default function PageForm({ id, defaultValues, isDetail, breadcrumb }: Pr
               </div>
 
               {/* --- DATE TIME SECTION --- */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 border border-zinc-800 p-4 rounded-lg bg-zinc-900/50">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 border border-[#581c87] p-4 rounded-lg bg-transparent">
                 <FormField control={form.control as any} name="start_time" render={({ field }) => (
                   <FormItem>
                     <FormLabel className="text-zinc-200">Start Time</FormLabel>
                     <FormControl>
-                      {/* [color-scheme:dark] penting agar icon kalender jadi putih/gelap */}
+                      {/* 👇 Warna Ungu Gelap (#2e1065) & Border Ungu (#581c87) 👇 */}
                       <Input
                         type="datetime-local"
                         {...field}
                         disabled={isDetail}
-                        className="bg-zinc-950 border-zinc-800 text-white [color-scheme:dark]"
+                        className="bg-[#2e1065] border-[#581c87] text-white [color-scheme:dark] hover:border-[#a855f7] focus-visible:ring-0 focus-visible:border-[#a855f7]"
                       />
                     </FormControl>
                     <FormMessage />
@@ -250,11 +254,12 @@ export default function PageForm({ id, defaultValues, isDetail, breadcrumb }: Pr
                   <FormItem>
                     <FormLabel className="text-zinc-200">End Time</FormLabel>
                     <FormControl>
+                      {/* 👇 Warna Ungu Gelap (#2e1065) & Border Ungu (#581c87) 👇 */}
                       <Input
                         type="datetime-local"
                         {...field}
                         disabled={isDetail}
-                        className="bg-zinc-950 border-zinc-800 text-white [color-scheme:dark]"
+                        className="bg-[#2e1065] border-[#581c87] text-white [color-scheme:dark] hover:border-[#a855f7] focus-visible:ring-0 focus-visible:border-[#a855f7]"
                       />
                     </FormControl>
                     <FormMessage />
@@ -265,14 +270,15 @@ export default function PageForm({ id, defaultValues, isDetail, breadcrumb }: Pr
                   <FormItem>
                     <FormLabel className="text-zinc-200">QR Expires At</FormLabel>
                     <FormControl>
+                      {/* 👇 Warna Ungu Gelap (#2e1065) & Border Ungu (#581c87) 👇 */}
                       <Input
                         type="datetime-local"
                         {...field}
                         disabled={isDetail}
-                        className="bg-zinc-950 border-zinc-800 text-white [color-scheme:dark]"
+                        className="bg-[#2e1065] border-[#581c87] text-white [color-scheme:dark] hover:border-[#a855f7] focus-visible:ring-0 focus-visible:border-[#a855f7]"
                       />
                     </FormControl>
-                    <FormDescription className="text-xs text-zinc-500">Usually same as End Time</FormDescription>
+                    <FormDescription className="text-xs text-[#c4b5fd]">Usually same as End Time</FormDescription>
                     <FormMessage />
                   </FormItem>
                 )} />
@@ -283,11 +289,12 @@ export default function PageForm({ id, defaultValues, isDetail, breadcrumb }: Pr
                   <FormItem>
                     <FormLabel className="text-zinc-200">Late Tolerance (Min)</FormLabel>
                     <FormControl>
+                      {/* 👇 Warna Ungu Gelap (#2e1065) & Border Ungu (#581c87) 👇 */}
                       <Input
                         type="number"
                         {...field}
                         disabled={isDetail}
-                        className="bg-zinc-950 border-zinc-800 text-white placeholder:text-zinc-500"
+                        className="bg-[#2e1065] border-[#581c87] text-white hover:border-[#a855f7] focus-visible:ring-0 focus-visible:border-[#a855f7]"
                       />
                     </FormControl>
                     <FormMessage />
@@ -295,17 +302,17 @@ export default function PageForm({ id, defaultValues, isDetail, breadcrumb }: Pr
                 )} />
 
                 <FormField control={form.control as any} name="require_near_school" render={({ field }) => (
-                  <FormItem className="flex flex-row items-center justify-between rounded-lg border border-zinc-800 p-3 shadow-sm mt-6 bg-zinc-900/50">
+                  <FormItem className="flex flex-row items-center justify-between rounded-lg border border-[#581c87] p-3 shadow-sm mt-6">
                     <div className="space-y-0.5">
                       <FormLabel className="text-zinc-200">Require Near School</FormLabel>
-                      <FormDescription className="text-xs text-zinc-400">Must be within radius</FormDescription>
+                      <FormDescription className="text-xs text-[#c4b5fd]">Must be within radius</FormDescription>
                     </div>
                     <FormControl>
                       <Switch
                         checked={field.value}
                         onCheckedChange={field.onChange}
                         disabled={isDetail}
-                        className="data-[state=checked]:bg-purple-600 data-[state=unchecked]:bg-zinc-700"
+                        className="data-[state=checked]:bg-purple-600 data-[state=unchecked]:bg-[#2e1065] border-[#581c87]"
                       />
                     </FormControl>
                   </FormItem>
@@ -317,7 +324,7 @@ export default function PageForm({ id, defaultValues, isDetail, breadcrumb }: Pr
                   type="button"
                   variant="outline"
                   onClick={() => router.push(pageRoute.list)}
-                  className="border-zinc-700 bg-transparent text-white hover:bg-zinc-800 hover:text-white"
+                  className="border-[#581c87] bg-transparent text-white hover:bg-[#2e1065] hover:text-white"
                 >
                   Back
                 </Button>

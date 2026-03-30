@@ -28,10 +28,11 @@ import {
 import { PageBreadcrumb } from "@/components/dynamic-page";
 import { pageRoute, title, apiPath } from "../page.config";
 import AsyncSelect from "react-select/async";
+// 👇 1. IMPORT Select DARI react-select 👇
+import Select from "react-select";
 
 // --- CUSTOM STYLES SELECT (DARK PURPLE THEME) ---
 const customStyles = {
-  // 1. KOTAK INPUT UTAMA
   control: (base: any, state: any) => ({
     ...base,
     backgroundColor: state.isDisabled ? "#18181b" : "#2e1065", // Background Ungu Gelap
@@ -45,14 +46,12 @@ const customStyles = {
       borderColor: "#a855f7",
     },
   }),
-  // 2. MENU DROPDOWN
   menu: (base: any) => ({
     ...base,
     backgroundColor: "#2e1065", // Background Menu Ungu Gelap
     border: "1px solid #581c87",
     zIndex: 9999,
   }),
-  // 3. ITEM PILIHAN
   option: (base: any, state: any) => ({
     ...base,
     backgroundColor: state.isFocused ? "#5b21b6" : "#2e1065", // Hover jadi Ungu Sedang
@@ -62,17 +61,14 @@ const customStyles = {
       backgroundColor: "#7c3aed",
     },
   }),
-  // 4. TEKS TERPILIH
   singleValue: (base: any) => ({
     ...base,
     color: "white",
   }),
-  // 5. INPUT TEXT
   input: (base: any) => ({
     ...base,
     color: "white",
   }),
-  // 6. PLACEHOLDER
   placeholder: (base: any) => ({
     ...base,
     color: "#c4b5fd", // Ungu muda pudar
@@ -85,6 +81,12 @@ const formSchema = z.object({
   user_id: z.string().min(1, "User is required"),
   role_in_group: z.string().min(1, "Role is required"),
 });
+
+// 👇 2. OPSI STATIS UNTUK ROLE 👇
+const roleOptions = [
+  { value: "student", label: "Student" },
+  { value: "instructor", label: "Instructor" },
+];
 
 export interface Props {
   id?: string;
@@ -104,7 +106,6 @@ export default function PageForm({
   const router = useRouter();
   const [loading, setLoading] = useState(false);
 
-  // State untuk label Select (Agar saat edit muncul namanya)
   const [selectedGroup, setSelectedGroup] = useState<any>(null);
   const [selectedUser, setSelectedUser] = useState<any>(null);
 
@@ -120,7 +121,6 @@ export default function PageForm({
     }
   };
 
-  // 🛠️ HELPER PARSING DATA
   const parseResponseData = (json: any): any[] => {
     if (!json) return [];
     if (Array.isArray(json)) return json;
@@ -140,7 +140,6 @@ export default function PageForm({
     mode: "onChange",
   });
 
-  // --- 1. LOAD LEARNING GROUPS ---
   const loadGroups = async (inputValue: string) => {
     const token = getSafeToken();
     if (!token) return [];
@@ -163,7 +162,6 @@ export default function PageForm({
     }
   };
 
-  // --- 2. LOAD USERS ---
   const loadUsers = async (inputValue: string) => {
     const token = getSafeToken();
     if (!token) return [];
@@ -348,7 +346,7 @@ export default function PageForm({
                 )}
               />
 
-              {/* ROLE (STATIC ENUM) */}
+              {/* ROLE (STATIC SELECT DENGAN REACT-SELECT) */}
               <FormField
                 control={form.control}
                 name="role_in_group"
@@ -356,16 +354,15 @@ export default function PageForm({
                   <FormItem>
                     <FormLabel className="text-zinc-200">Role in Group</FormLabel>
                     <FormControl>
-                      <select
-                        // Style Dark Mode untuk Select Biasa
-                        className="flex h-10 w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                        disabled={isDetail}
-                        value={field.value}
-                        onChange={(e) => field.onChange(e.target.value)}
-                      >
-                        <option value="student">Student</option>
-                        <option value="instructor">Instructor</option>
-                      </select>
+                      {/* 👇 3. GANTI <select> NATIVE DENGAN <Select> DARI REACT-SELECT 👇 */}
+                      <Select
+                        styles={customStyles} // Gunakan styles ungu gelap yang sama
+                        isDisabled={isDetail}
+                        options={roleOptions}
+                        value={roleOptions.find(opt => opt.value === field.value)}
+                        onChange={(option: any) => field.onChange(option?.value || "")}
+                        placeholder="Select Role..."
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

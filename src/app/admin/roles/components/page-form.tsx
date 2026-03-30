@@ -4,7 +4,7 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, Fragment } from "react"; // Combined React imports
+import { useEffect, useState, Fragment } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -165,9 +165,9 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
 
   return (
     <SidebarInset>
-      <header className="flex h-16 items-center gap-2 px-4 border-b border-zinc-800">
-        <SidebarTrigger className="-ml-1" />
-        <Separator orientation="vertical" className="mr-1 h-4 bg-zinc-700" />
+      <header className="flex h-16 items-center gap-2 px-4 border-b border-[#581c87]">
+        <SidebarTrigger className="-ml-1 text-white" />
+        <Separator orientation="vertical" className="mr-1 h-4 bg-[#581c87]" />
         <Breadcrumb>
           <BreadcrumbList>
             {breadcrumb?.map((item, i) => (
@@ -176,12 +176,12 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
                   {i === breadcrumb.length - 1 ? (
                     <span className="font-normal text-white">{item.name}</span>
                   ) : (
-                    <BreadcrumbLink href={item.href} className="text-zinc-400 hover:text-white">
+                    <BreadcrumbLink href={item.href} className="text-[#c4b5fd] hover:text-white transition-colors">
                       {item.name}
                     </BreadcrumbLink>
                   )}
                 </BreadcrumbItem>
-                {i < breadcrumb.length - 1 && <BreadcrumbSeparator className="text-zinc-600" />}
+                {i < breadcrumb.length - 1 && <BreadcrumbSeparator className="text-[#581c87]" />}
               </Fragment>
             ))}
           </BreadcrumbList>
@@ -197,8 +197,8 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
 
-              {/* 1. Basic Info Section - DIGANTI WARNA DARK */}
-              <div className="space-y-4 border border-zinc-800 p-4 rounded-lg bg-zinc-900/50">
+              {/* 1. Basic Info Section - DIUBAH KE TEMA UNGU GELAP */}
+              <div className="space-y-4 border border-[#581c87] p-4 rounded-lg bg-transparent">
                 <h3 className="font-semibold text-white mb-4">Role Information</h3>
                 <div className="grid md:grid-cols-2 gap-4">
                   <FormField control={form.control} name="name" render={({ field }) => (
@@ -208,7 +208,8 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
                         <Input
                           {...field}
                           disabled={isDetail}
-                          className="bg-zinc-950 border-zinc-800 text-white placeholder:text-zinc-500 focus-visible:ring-purple-500"
+                          // 👇 Input menggunakan ungu pekat dan border ungu 👇
+                          className="bg-[#2e1065] border-[#581c87] text-white placeholder:text-[#a1a1aa] hover:border-[#a855f7] focus-visible:ring-0 focus-visible:border-[#a855f7]"
                         />
                       </FormControl>
                       <FormMessage />
@@ -222,7 +223,8 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
                       <Textarea
                         {...field}
                         disabled={isDetail}
-                        className="bg-zinc-950 border-zinc-800 text-white placeholder:text-zinc-500 focus-visible:ring-purple-500"
+                        // 👇 Textarea menggunakan ungu pekat dan border ungu 👇
+                        className="bg-[#2e1065] border-[#581c87] text-white placeholder:text-[#a1a1aa] hover:border-[#a855f7] focus-visible:ring-0 focus-visible:border-[#a855f7]"
                       />
                     </FormControl>
                     <FormMessage />
@@ -230,7 +232,7 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
                 )} />
               </div>
 
-              {/* 2. Permissions Grid - DIGANTI WARNA DARK */}
+              {/* 2. Permissions Grid - DIUBAH KE TEMA UNGU GELAP */}
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <h3 className="font-semibold text-white">Permissions</h3>
@@ -240,15 +242,16 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
                 </div>
 
                 {masterPermissions.length === 0 ? (
-                  <div className="text-center py-8 text-zinc-500">Loading permissions...</div>
+                  <div className="text-center py-8 text-[#c4b5fd]">Loading permissions...</div>
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {masterPermissions.map((group, idx) => (
-                      // Card dibuat gelap (bg-zinc-900) dengan border gelap
-                      <Card key={idx} className="shadow-sm border-zinc-800 bg-zinc-900">
-                        <CardHeader className="pb-2 bg-zinc-950/50 border-b border-zinc-800">
+                      // 👇 Card menggunakan ungu gelap (#2e1065) 👇
+                      <Card key={idx} className="shadow-lg border-[#581c87] bg-[#2e1065]">
+                        {/* Header Card lebih gelap sedikit agar kontras dengan isinya */}
+                        <CardHeader className="pb-2 bg-[#1e0a45] border-b border-[#581c87] rounded-t-lg">
                           <div className="flex items-center justify-between">
-                            <CardTitle className="text-sm font-bold text-zinc-100">
+                            <CardTitle className="text-sm font-bold text-white">
                               {group.title}
                             </CardTitle>
                             {!isDetail && (
@@ -256,8 +259,7 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
                                 type="button"
                                 variant="ghost"
                                 size="sm"
-                                // Tombol Select All jadi Ungu
-                                className="h-6 text-xs text-purple-400 hover:text-purple-300 hover:bg-purple-900/20"
+                                className="h-6 text-xs text-[#c4b5fd] hover:text-white hover:bg-[#5b21b6]"
                                 onClick={() => handleToggleGroup(group)}
                               >
                                 Select All
@@ -265,7 +267,7 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
                             )}
                           </div>
                         </CardHeader>
-                        <CardContent className="pt-4 grid grid-cols-2 gap-2">
+                        <CardContent className="pt-4 grid grid-cols-2 gap-3">
                           {group.permissions.map((perm, pIdx) => (
                             <div key={pIdx} className="flex items-center space-x-2">
                               <Checkbox
@@ -273,12 +275,12 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
                                 checked={isChecked(perm.model, perm.action)}
                                 onCheckedChange={() => handleTogglePermission(perm.model, perm.action)}
                                 disabled={isDetail}
-                                // Checkbox border dibuat senada
-                                className="border-zinc-600 data-[state=checked]:bg-purple-600 data-[state=checked]:border-purple-600"
+                                // 👇 Checkbox border disesuaikan, saat checked jadi ungu terang 👇
+                                className="border-[#a855f7] data-[state=checked]:bg-[#a855f7] data-[state=checked]:text-white data-[state=checked]:border-[#a855f7]"
                               />
                               <label
                                 htmlFor={`${group.title}-${perm.action}`}
-                                className="text-xs font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 capitalize cursor-pointer text-zinc-300"
+                                className="text-xs font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 capitalize cursor-pointer text-zinc-200"
                               >
                                 {perm.action.replace(/-/g, ' ')}
                               </label>
@@ -296,7 +298,8 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
                   type="button"
                   variant="outline"
                   onClick={() => router.push(pageRoute.list)}
-                  className="border-zinc-700 bg-transparent text-white hover:bg-zinc-800 hover:text-white"
+                  // Tombol outline menggunakan border ungu gelap
+                  className="border-[#581c87] bg-transparent text-white hover:bg-[#2e1065] hover:text-white"
                 >
                   Back
                 </Button>
@@ -304,6 +307,7 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
                   <Button
                     type="submit"
                     disabled={loading}
+                    // Tombol Save menggunakan ungu solid
                     className="bg-purple-600 hover:bg-purple-700 text-white"
                   >
                     {loading ? <Loader2Icon className="animate-spin mr-2" /> : "Save Role"}
