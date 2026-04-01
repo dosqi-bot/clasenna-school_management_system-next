@@ -4,7 +4,7 @@ import { toTitleCase } from "@/lib/helper";
 
 export const title = "Role Management";
 export const apiPath = "/api/roles";
-export const permissionApiPath = "/api/permissions"; // Path untuk ambil master data
+export const permissionApiPath = "/api/roles/master-permissions"; 
 const uiPath = "/admin/roles";
 
 export const breadcrumb = [{ name: "Roles", href: uiPath }];

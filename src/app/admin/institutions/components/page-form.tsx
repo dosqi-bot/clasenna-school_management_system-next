@@ -28,8 +28,9 @@ import {
 } from "@/components/ui/breadcrumb";
 import { PageBreadcrumb } from "@/components/dynamic-page";
 import { pageRoute, title, apiPath } from "../page.config";
+import Select from "react-select";
+import { customSelectStyles } from "@/lib/utils";
 
-// --- 1. SKEMA VALIDASI (Sesuai Gambar Swagger) ---
 const formSchema = z.object({
   name: z.string().min(1, "Name is required"),
   email: z.string().email("Invalid email address"),
@@ -40,6 +41,11 @@ const formSchema = z.object({
   status: z.string().optional(),
   file: z.any().optional(),
 });
+
+const statusOptions = [
+  { value: "active", label: "Active" },
+  { value: "inactive", label: "In Active" },
+];
 
 export interface Props {
   id?: string;
@@ -167,9 +173,7 @@ export default function PageForm({
                   {breadcrumb.map((item, index) => (
                     <div key={index} className="flex items-center">
                       <BreadcrumbItem className="hidden md:block">
-                        <BreadcrumbLink href={item.href}>
-                          {item.name}
-                        </BreadcrumbLink>
+                        <BreadcrumbLink href={item.href}>{item.name}</BreadcrumbLink>
                       </BreadcrumbItem>
                       {index + 1 !== breadcrumb.length && (
                         <BreadcrumbSeparator className="hidden md:block ml-1" />
@@ -182,7 +186,7 @@ export default function PageForm({
           )}
         </div>
       </header>
-
+      
       <main className="w-full px-6 py-8">
         <div className="max-w-3xl mx-auto space-y-6">
           <div>
@@ -193,7 +197,7 @@ export default function PageForm({
                   : `Edit ${title}`
                 : `Create ${title}`}
             </h1>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm text-zinc-400">
               {isDetail ? "" : `Lengkapi data ${title.toLowerCase()} di bawah ini.`}
             </p>
           </div>
@@ -317,15 +321,14 @@ export default function PageForm({
                   <FormItem>
                     <FormLabel>Status</FormLabel>
                     <FormControl>
-                      <select
-                        className="border rounded-md px-3 py-2 w-full"
-                        disabled={isDetail}
-                        value={field.value || "active"}
-                        onChange={(e) => field.onChange(e.target.value)}
-                      >
-                        <option value="active">Active</option>
-                        <option value="inactive">Inactive</option>
-                      </select>
+                      <Select
+                        styles={customSelectStyles}
+                        isDisabled={isDetail}
+                        options={statusOptions}
+                        value={statusOptions.find(opt => opt.value === field.value)}
+                        onChange={(option: any) => field.onChange(option?.value || "")}
+                        placeholder="Select Status..."
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -352,6 +355,7 @@ export default function PageForm({
                                 setPreviewAvatar(URL.createObjectURL(file));
                               }
                             }}
+                            className="file:text-white file:bg-purple-600 file:border-0 file:rounded-md file:mr-4 file:ml-[-8px] file:px-4 cursor-pointer"
                           />
                         </FormControl>
                         <FormMessage />
@@ -373,6 +377,7 @@ export default function PageForm({
                   type="button"
                   variant="outline"
                   onClick={() => router.push(redirect ?? pageRoute.list)}
+                  className="border-[#581c87] bg-transparent text-white hover:bg-[#2e1065] hover:text-white"
                 >
                   Back
                 </Button>

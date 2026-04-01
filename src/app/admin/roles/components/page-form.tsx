@@ -21,7 +21,6 @@ import { pageRoute, apiPath, permissionApiPath } from "../page.config";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
-// --- SCHEMA ---
 const permissionItemSchema = z.object({
   model: z.string(),
   action: z.string(),
@@ -61,7 +60,6 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
     },
   });
 
-  // --- Fetch Master Permissions ---
   useEffect(() => {
     const fetchPermissions = async () => {
       try {
@@ -165,51 +163,54 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
 
   return (
     <SidebarInset>
-      <header className="flex h-16 items-center gap-2 px-4 border-b border-[#581c87]">
-        <SidebarTrigger className="-ml-1 text-white" />
-        <Separator orientation="vertical" className="mr-1 h-4 bg-[#581c87]" />
-        <Breadcrumb>
-          <BreadcrumbList>
-            {breadcrumb?.map((item, i) => (
-              <Fragment key={i}>
-                <BreadcrumbItem>
-                  {i === breadcrumb.length - 1 ? (
-                    <span className="font-normal text-white">{item.name}</span>
-                  ) : (
-                    <BreadcrumbLink href={item.href} className="text-[#c4b5fd] hover:text-white transition-colors">
-                      {item.name}
-                    </BreadcrumbLink>
-                  )}
-                </BreadcrumbItem>
-                {i < breadcrumb.length - 1 && <BreadcrumbSeparator className="text-[#581c87]" />}
-              </Fragment>
-            ))}
-          </BreadcrumbList>
-        </Breadcrumb>
+      <header className="flex h-16 items-center gap-2">
+        <div className="flex items-center gap-2 px-4 overflow-hidden">
+          <SidebarTrigger className="-ml-1" />
+          {breadcrumb && (
+            <>
+              <Separator orientation="vertical" className="mr-1 h-4" />
+              <Breadcrumb className="whitespace-nowrap overflow-hidden text-ellipsis">
+                <BreadcrumbList>
+                  {breadcrumb.map((item, index) => (
+                    <div key={index} className="flex items-center">
+                      <BreadcrumbItem className="hidden md:block">
+                        <BreadcrumbLink href={item.href}>{item.name}</BreadcrumbLink>
+                      </BreadcrumbItem>
+                      {index + 1 !== breadcrumb.length && (
+                        <BreadcrumbSeparator className="hidden md:block ml-1" />
+                      )}
+                    </div>
+                  ))}
+                </BreadcrumbList>
+              </Breadcrumb>
+            </>
+          )}
+        </div>
       </header>
 
       <main className="w-full px-6 py-8">
         <div className="max-w-5xl mx-auto space-y-6">
-          <h1 className="text-2xl font-bold text-white">
-            {id ? (isDetail ? "Detail Role" : "Edit Role") : "Create Role"}
-          </h1>
+          <div>
+            <h1 className="text-2xl font-bold text-white">
+              {id ? (isDetail ? "Detail Role" : "Edit Role") : "Create Role"}
+            </h1>
+            <p className="text-sm text-zinc-400">
+              {isDetail ? "" : "Lengkapi data role di bawah ini."}
+            </p>
+          </div>
 
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-
-              {/* 1. Basic Info Section - DIUBAH KE TEMA UNGU GELAP */}
-              <div className="space-y-4 border border-[#581c87] p-4 rounded-lg bg-transparent">
-                <h3 className="font-semibold text-white mb-4">Role Information</h3>
+              <div className="space-y-4 border border-[#FFFFFF26] p-4 rounded-lg bg-transparent">
                 <div className="grid md:grid-cols-2 gap-4">
                   <FormField control={form.control} name="name" render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-zinc-200">Role Name</FormLabel>
+                      <FormLabel>Role Name</FormLabel>
                       <FormControl>
                         <Input
                           {...field}
                           disabled={isDetail}
-                          // 👇 Input menggunakan ungu pekat dan border ungu 👇
-                          className="bg-[#2e1065] border-[#581c87] text-white placeholder:text-[#a1a1aa] hover:border-[#a855f7] focus-visible:ring-0 focus-visible:border-[#a855f7]"
+                          placeholder="Role Name..."
                         />
                       </FormControl>
                       <FormMessage />
@@ -218,13 +219,12 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
                 </div>
                 <FormField control={form.control} name="description" render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-zinc-200">Description</FormLabel>
+                    <FormLabel>Description</FormLabel>
                     <FormControl>
                       <Textarea
                         {...field}
                         disabled={isDetail}
-                        // 👇 Textarea menggunakan ungu pekat dan border ungu 👇
-                        className="bg-[#2e1065] border-[#581c87] text-white placeholder:text-[#a1a1aa] hover:border-[#a855f7] focus-visible:ring-0 focus-visible:border-[#a855f7]"
+                        placeholder="Description..."
                       />
                     </FormControl>
                     <FormMessage />
@@ -232,7 +232,6 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
                 )} />
               </div>
 
-              {/* 2. Permissions Grid - DIUBAH KE TEMA UNGU GELAP */}
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <h3 className="font-semibold text-white">Permissions</h3>
@@ -246,12 +245,13 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {masterPermissions.map((group, idx) => (
-                      // 👇 Card menggunakan ungu gelap (#2e1065) 👇
-                      <Card key={idx} className="shadow-lg border-[#581c87] bg-[#2e1065]">
-                        {/* Header Card lebih gelap sedikit agar kontras dengan isinya */}
-                        <CardHeader className="pb-2 bg-[#1e0a45] border-b border-[#581c87] rounded-t-lg">
+                      <Card
+                        key={idx}
+                        className="overflow-hidden border-[#FFFFFF26] bg-black/20 py-0 gap-0 shadow-none"
+                      >
+                        <CardHeader className="bg-[#1e0a45] border-b border-[#FFFFFF26] px-6 py-4 rounded-none">
                           <div className="flex items-center justify-between">
-                            <CardTitle className="text-sm font-bold text-white">
+                            <CardTitle className="text-[15px] font-bold text-white">
                               {group.title}
                             </CardTitle>
                             {!isDetail && (
@@ -259,7 +259,7 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
                                 type="button"
                                 variant="ghost"
                                 size="sm"
-                                className="h-6 text-xs text-[#c4b5fd] hover:text-white hover:bg-[#5b21b6]"
+                                className="h-8 text-[14px] text-[#c4b5fd] hover:text-white hover:bg-[#5b21b6]/60"
                                 onClick={() => handleToggleGroup(group)}
                               >
                                 Select All
@@ -267,20 +267,19 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
                             )}
                           </div>
                         </CardHeader>
-                        <CardContent className="pt-4 grid grid-cols-2 gap-3">
+                        <CardContent className="p-6 grid grid-cols-2 gap-x-6 gap-y-4">
                           {group.permissions.map((perm, pIdx) => (
-                            <div key={pIdx} className="flex items-center space-x-2">
+                            <div key={pIdx} className="flex items-center gap-3">
                               <Checkbox
                                 id={`${group.title}-${perm.action}`}
                                 checked={isChecked(perm.model, perm.action)}
                                 onCheckedChange={() => handleTogglePermission(perm.model, perm.action)}
                                 disabled={isDetail}
-                                // 👇 Checkbox border disesuaikan, saat checked jadi ungu terang 👇
-                                className="border-[#a855f7] data-[state=checked]:bg-[#a855f7] data-[state=checked]:text-white data-[state=checked]:border-[#a855f7]"
+                                className="size-4 border-2 border-[#a855f7] data-[state=checked]:bg-[#a855f7] data-[state=checked]:text-white data-[state=checked]:border-[#a855f7]"
                               />
                               <label
                                 htmlFor={`${group.title}-${perm.action}`}
-                                className="text-xs font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 capitalize cursor-pointer text-zinc-200"
+                                className="text-[14px] font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 capitalize cursor-pointer text-zinc-200"
                               >
                                 {perm.action.replace(/-/g, ' ')}
                               </label>
@@ -298,7 +297,6 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
                   type="button"
                   variant="outline"
                   onClick={() => router.push(pageRoute.list)}
-                  // Tombol outline menggunakan border ungu gelap
                   className="border-[#581c87] bg-transparent text-white hover:bg-[#2e1065] hover:text-white"
                 >
                   Back

@@ -85,7 +85,7 @@ export default function PageForm({ id, defaultValues, isDetail, breadcrumb }: Pr
         const token = tokenRaw ? JSON.parse(tokenRaw).token : "";
 
         // Ambil data barcode, urutkan dari yang terbaru
-        const res = await fetch(`/api/barcodes?limit=100&sortOrder=desc`, {
+        const res = await fetch(`/api/qrs?limit=100&sortOrder=desc`, {
           headers: { Authorization: `Bearer ${token}` }
         });
         const json = await res.json();

@@ -77,7 +77,7 @@ export function getSidebar(pathname: string, user?: UserData) {
         },
         {
           title: "QR Codes",
-          url: "/admin/barcodes",
+          url: "/admin/qrs",
           permission: "qrs:get-all",
         },
       ].filter(sub => !sub.permission || hasPermission(sub.permission)),

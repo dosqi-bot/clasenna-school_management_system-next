@@ -155,9 +155,7 @@ export default function PageForm({
                   {breadcrumb.map((item, index) => (
                     <div key={index} className="flex items-center">
                       <BreadcrumbItem className="hidden md:block">
-                        <BreadcrumbLink href={item.href}>
-                          {item.name}
-                        </BreadcrumbLink>
+                        <BreadcrumbLink href={item.href}>{item.name}</BreadcrumbLink>
                       </BreadcrumbItem>
                       {index + 1 !== breadcrumb.length && (
                         <BreadcrumbSeparator className="hidden md:block ml-1" />
@@ -181,7 +179,7 @@ export default function PageForm({
                   : `Edit ${title}`
                 : `Create ${title}`}
             </h1>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm text-zinc-400">
               {isDetail ? "" : `Atur paket langganan dan fitur-fiturnya.`}
             </p>
           </div>
@@ -351,6 +349,7 @@ export default function PageForm({
                   type="button"
                   variant="outline"
                   onClick={() => router.push(redirect ?? pageRoute.list)}
+                  className="border-[#581c87] bg-transparent text-white hover:bg-[#2e1065] hover:text-white"
                 >
                   Back
                 </Button>
