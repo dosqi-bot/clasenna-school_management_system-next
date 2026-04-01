@@ -30,7 +30,7 @@ export default function Page() {
       const token = response.token || data.token || response.access_token;
 
       if (!token) {
-        throw new Error("Token tidak ditemukan dalam respon server.");
+        throw new Error("Token was not found in the server response.");
       }
       localStorage.setItem("user_data", JSON.stringify(data));
       Cookies.set("token", token, { expires: 1, path: "/" });
@@ -41,13 +41,13 @@ export default function Page() {
         localStorage.removeItem("remember_me");
       }
 
-      toast.success("Login Berhasil!");
+      toast.success("Login successful!");
       router.push("/admin");
       router.refresh();
 
     } catch (err: any) {
       console.error("Login Error:", err);
-      toast.error("Login Gagal!", { description: err.message });
+      toast.error("Login failed!", { description: err.message });
     } finally {
       setLoading(false);
     }

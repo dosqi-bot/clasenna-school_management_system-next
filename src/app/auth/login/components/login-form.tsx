@@ -55,11 +55,11 @@ export function LoginForm({
       <div>
         <div className="mt-10 mb-5 grid gap-2">
           <h2 className="text-3xl font-bold leading-tight tracking-tighter text-white">
-            Haloo, Admin.
+            Hello, Admin.
           </h2>
           <p className="mt-2 text-muted-foreground text-white text-[16px]">
-            Masuk ke CRM Institusi Clasenna untuk mulai mengelola sumber daya
-            sekolah.
+            Sign in to Clasenna Institution CRM to start managing school
+            resources.
           </p>
         </div>
         <form onSubmit={handleSubmit}>
@@ -68,7 +68,7 @@ export function LoginForm({
               id="email"
               name="email"
               type="email"
-              placeholder="Masukkan email.."
+              placeholder="Enter email.."
               required
               className="h-12 bg-white/5 text-white border-none px-4"
             />
@@ -77,13 +77,13 @@ export function LoginForm({
                 id="password"
                 name="password"
                 type={showPassword ? "text" : "password"}
-                placeholder="Masukkan Password.."
+                placeholder="Enter password.."
                 required
                 className="h-12 bg-white/5 text-white border-none px-4"
               />
               <button
                 type="button"
-                aria-label={showPassword ? "Sembunyikan password" : "Tampilkan password"}
+                aria-label={showPassword ? "Hide password" : "Show password"}
                 onClick={() => setShowPassword((prev) => !prev)}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-white/80 hover:text-white"
               >
@@ -107,9 +107,9 @@ export function LoginForm({
             </Button>
           </div>
           <div className="mt-4 text-center text-sm text-white">
-            Lupa password?{" "}
+            Forgot password?{" "}
             <a href={registerPath} className="font-bold">
-              Klik disini
+              Click here
             </a>
           </div>
         </form>

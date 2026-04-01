@@ -40,7 +40,7 @@ const getSafeToken = () => {
     const data = JSON.parse(raw);
     return data.token || data.access_token || data.data?.token || "";
   } catch (e) {
-    console.error("Gagal baca token:", e);
+    console.error("Failed to read token:", e);
     return "";
   }
 };
@@ -176,7 +176,7 @@ export default function PageForm({
       const res = await fetch(url.toString(), {
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       });
-      if (!res.ok) throw new Error("Gagal mengambil data role");
+      if (!res.ok) throw new Error("Failed to fetch role data");
       const json = await res.json();
       const rolesArray = parseResponseData(json);
 
@@ -194,7 +194,7 @@ export default function PageForm({
     setLoading(true);
     try {
       const token = getSafeToken();
-      if (!token) throw new Error("Sesi habis. Silakan login ulang.");
+      if (!token) throw new Error("Session expired. Please log in again.");
 
       const { repassword, role, ...cleanData } = data;
       const url = id ? `/api/users/${id}` : `/api/users`;
@@ -228,11 +228,11 @@ export default function PageForm({
       const json = await res.json();
       if (!res.ok) throw new Error(json.message || json.error || `Error ${res.status}`);
 
-      toast.success(json.message || "Berhasil disimpan!");
+      toast.success(json.message || "Saved successfully!");
       router.replace(redirect ?? pageRoute.list);
     } catch (err: any) {
       console.error(err);
-      toast.error("Gagal Menyimpan", { description: err.message });
+      toast.error("Failed to save", { description: err.message });
     } finally {
       setLoading(false);
     }
@@ -310,7 +310,7 @@ export default function PageForm({
         <div className="max-w-3xl mx-auto space-y-6">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">
-              {id ? (isDetail ? `Detail ${title}` : `Edit ${title}`) : `Create ${title}`}
+              {id ? (isDetail ? `${title} Details` : `Edit ${title}`) : `Create ${title}`}
             </h1>
             <p className="text-sm text-zinc-400">
               {isDetail ? "" : `Complete the ${title.toLowerCase()} data below.`}
@@ -353,9 +353,9 @@ export default function PageForm({
                 name="name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Nama</FormLabel>
+                    <FormLabel>Name</FormLabel>
                     <FormControl>
-                      <Input disabled={isDetail} placeholder="Enter nama" {...field} />
+                      <Input disabled={isDetail} placeholder="Enter name" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

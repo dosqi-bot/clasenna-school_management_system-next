@@ -99,7 +99,7 @@ export default function PageForm({
     setLoading(true);
     try {
       const token = getSafeToken();
-      if (!token) throw new Error("Sesi habis. Silakan login ulang.");
+      if (!token) throw new Error("Session expired. Please log in again.");
 
       const url = id ? `${apiPath}/${id}` : `${apiPath}`;
 
@@ -131,14 +131,14 @@ export default function PageForm({
       const json = await res.json();
 
       if (!res.ok) {
-        throw new Error(json.message || `Gagal menyimpan data (Error ${res.status})`);
+        throw new Error(json.message || `Failed to save data (Error ${res.status})`);
       }
 
-      toast.success(json.message || "Data Institution berhasil disimpan!");
+      toast.success(json.message || "Institution data saved successfully!");
       router.replace(redirect ?? pageRoute.list);
     } catch (err: any) {
       console.error(err);
-      toast.error("Gagal Menyimpan", { description: err.message });
+      toast.error("Failed to save", { description: err.message });
     } finally {
       setLoading(false);
     }
@@ -193,12 +193,12 @@ export default function PageForm({
             <h1 className="text-2xl font-semibold tracking-tight">
               {id
                 ? isDetail
-                  ? `Detail ${title}`
+                  ? `${title} Details`
                   : `Edit ${title}`
                 : `Create ${title}`}
             </h1>
             <p className="text-sm text-zinc-400">
-              {isDetail ? "" : `Lengkapi data ${title.toLowerCase()} di bawah ini.`}
+              {isDetail ? "" : `Complete the ${title.toLowerCase()} data below.`}
             </p>
           </div>
 

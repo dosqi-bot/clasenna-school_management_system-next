@@ -192,10 +192,10 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
         <div className="max-w-5xl mx-auto space-y-6">
           <div>
             <h1 className="text-2xl font-bold text-white">
-              {id ? (isDetail ? "Detail Role" : "Edit Role") : "Create Role"}
+              {id ? (isDetail ? "Role Details" : "Edit Role") : "Create Role"}
             </h1>
             <p className="text-sm text-zinc-400">
-              {isDetail ? "" : "Lengkapi data role di bawah ini."}
+              {isDetail ? "" : "Complete the role data below."}
             </p>
           </div>
 
