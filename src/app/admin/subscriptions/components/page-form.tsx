@@ -29,11 +29,9 @@ import {
 import { PageBreadcrumb } from "@/components/dynamic-page";
 import { pageRoute, title, apiPath } from "../page.config";
 import AsyncSelect from "react-select/async";
+import Select from "react-select";
+import { customSelectStyles } from "@/lib/utils";
 
-// --- KONSTANTA URL ---
-const API_BASE_URL = "/api";
-
-// --- SCHEMA ---
 const formSchema = z.object({
   institution_id: z.string().min(1, "Institution is required"),
   plan_id: z.string().min(1, "Plan is required"),
@@ -42,6 +40,12 @@ const formSchema = z.object({
   status: z.string().optional(),
   is_renewal: z.boolean().optional(),
 });
+
+const statusOptions = [
+  { value: "active", label: "Active" },
+  { value: "inactive", label: "In Active" },
+  { value: "expired", label: "Expired" },
+];
 
 export interface Props {
   id?: string;
@@ -64,56 +68,6 @@ export default function PageForm({
   // State untuk Label Dropdown
   const [selectedInst, setSelectedInst] = useState<any>(null);
   const [selectedPlan, setSelectedPlan] = useState<any>(null);
-
-  // --- STYLE KHUSUS UNGU GELAP (Deep Purple Theme) ---
-  const customStyles = {
-    // 1. KOTAK INPUT UTAMA
-    control: (base: any, state: any) => ({
-      ...base,
-      backgroundColor: isDetail ? "#2e1065" : "#2e1065",
-      borderColor: state.isFocused ? "#a855f7" : "#581c87",
-      color: "white",
-      borderRadius: "0.5rem",
-      minHeight: "2.5rem",
-      fontSize: "0.875rem",
-      boxShadow: "none",
-      "&:hover": {
-        borderColor: "#a855f7",
-      },
-    }),
-    // 2. MENU DROPDOWN
-    menu: (base: any) => ({
-      ...base,
-      backgroundColor: "#2e1065",
-      border: "1px solid #581c87",
-      zIndex: 9999,
-    }),
-    // 3. ITEM PILIHAN
-    option: (base: any, state: any) => ({
-      ...base,
-      backgroundColor: state.isFocused ? "#5b21b6" : "#2e1065", // Hover jadi Ungu Sedang
-      color: "white",
-      cursor: "pointer",
-      "&:active": {
-        backgroundColor: "#7c3aed",
-      },
-    }),
-    // 4. TEKS TERPILIH
-    singleValue: (base: any) => ({
-      ...base,
-      color: "white",
-    }),
-    // 5. INPUT TEXT
-    input: (base: any) => ({
-      ...base,
-      color: "white",
-    }),
-    // 6. PLACEHOLDER
-    placeholder: (base: any) => ({
-      ...base,
-      color: "#c4b5fd", // Ungu muda pudar
-    }),
-  };
 
   const getSafeToken = () => {
     if (typeof window === "undefined") return "";
@@ -152,7 +106,7 @@ export default function PageForm({
     const token = getSafeToken();
     if (!token) return [];
     try {
-      const url = new URL(`${API_BASE_URL}/institutions`, window.location.origin);
+      const url = new URL(`/api/institutions`, window.location.origin);
       url.searchParams.append("limit", "10");
       url.searchParams.append("status", "active");
       if (inputValue) url.searchParams.append("name.ilike", inputValue);
@@ -171,7 +125,7 @@ export default function PageForm({
     const token = getSafeToken();
     if (!token) return [];
     try {
-      const url = new URL(`${API_BASE_URL}/plans`, window.location.origin);
+      const url = new URL(`/api/plans`, window.location.origin);
       url.searchParams.append("limit", "10");
       if (inputValue) url.searchParams.append("name.ilike", inputValue);
 
@@ -250,25 +204,29 @@ export default function PageForm({
 
   return (
     <SidebarInset>
-      <header className="flex h-16 items-center gap-2 px-4 border-b border-zinc-800">
-        <SidebarTrigger className="-ml-1" />
-        <Separator orientation="vertical" className="mr-1 h-4 bg-zinc-700" />
-        <Breadcrumb>
-          <BreadcrumbList>
-            {breadcrumb?.map((item, index) => (
-              <div key={index} className="flex items-center">
-                <BreadcrumbItem className="hidden md:block">
-                  <BreadcrumbLink href={item.href} className="text-zinc-400 hover:text-white">
-                    {item.name}
-                  </BreadcrumbLink>
-                </BreadcrumbItem>
-                {index + 1 !== breadcrumb.length && (
-                  <BreadcrumbSeparator className="hidden md:block ml-1 text-zinc-600" />
-                )}
-              </div>
-            ))}
-          </BreadcrumbList>
-        </Breadcrumb>
+      <header className="flex h-16 items-center gap-2">
+        <div className="flex items-center gap-2 px-4 overflow-hidden">
+          <SidebarTrigger className="-ml-1" />
+          {breadcrumb && (
+            <>
+              <Separator orientation="vertical" className="mr-1 h-4" />
+              <Breadcrumb className="whitespace-nowrap overflow-hidden text-ellipsis">
+                <BreadcrumbList>
+                  {breadcrumb.map((item, index) => (
+                    <div key={index} className="flex items-center">
+                      <BreadcrumbItem className="hidden md:block">
+                        <BreadcrumbLink href={item.href}>{item.name}</BreadcrumbLink>
+                      </BreadcrumbItem>
+                      {index + 1 !== breadcrumb.length && (
+                        <BreadcrumbSeparator className="hidden md:block ml-1" />
+                      )}
+                    </div>
+                  ))}
+                </BreadcrumbList>
+              </Breadcrumb>
+            </>
+          )}
+        </div>
       </header>
 
       <main className="w-full px-6 py-8">
@@ -277,7 +235,7 @@ export default function PageForm({
             <h1 className="text-2xl font-semibold tracking-tight">
               {id ? (isDetail ? `Detail ${title}` : `Edit ${title}`) : `Create ${title}`}
             </h1>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm text-zinc-400">
               {isDetail ? "" : "Lengkapi data subscription di bawah ini."}
             </p>
           </div>
@@ -291,10 +249,10 @@ export default function PageForm({
                   name="institution_id"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-zinc-200">Institution</FormLabel>
+                      <FormLabel>Institution</FormLabel>
                       <FormControl>
                         <AsyncSelect
-                          styles={customStyles}
+                          styles={customSelectStyles}
                           isDisabled={isDetail}
                           cacheOptions
                           defaultOptions
@@ -318,10 +276,10 @@ export default function PageForm({
                   name="plan_id"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-zinc-200">Plan</FormLabel>
+                      <FormLabel>Plan</FormLabel>
                       <FormControl>
                         <AsyncSelect
-                          styles={customStyles}
+                          styles={customSelectStyles}
                           isDisabled={isDetail}
                           cacheOptions
                           defaultOptions
@@ -347,7 +305,7 @@ export default function PageForm({
                   name="start_date"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-zinc-200">Start Date</FormLabel>
+                      <FormLabel>Start Date</FormLabel>
                       <FormControl>
                         <Input
                           type="date"
@@ -366,7 +324,7 @@ export default function PageForm({
                   name="end_date"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-zinc-200">End Date</FormLabel>
+                      <FormLabel>End Date</FormLabel>
                       <FormControl>
                         <Input
                           type="date"
@@ -386,19 +344,15 @@ export default function PageForm({
                 name="status"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-zinc-200">Status</FormLabel>
+                    <FormLabel>Status</FormLabel>
                     <FormControl>
-                      <select
-                        // Style Dark Mode untuk Select Biasa
-                        className="flex h-10 w-full rounded-md border  px-3 py-2 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                        disabled={isDetail}
-                        value={field.value}
-                        onChange={(e) => field.onChange(e.target.value)}
-                      >
-                        <option value="active">Active</option>
-                        <option value="inactive">Inactive</option>
-                        <option value="expired">Expired</option>
-                      </select>
+                      <Select
+                        styles={customSelectStyles}
+                        isDisabled={isDetail}
+                        options={statusOptions}
+                        value={statusOptions.find(opt => opt.value === field.value)}
+                        onChange={(option: any) => field.onChange(option?.value || "")}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -434,7 +388,7 @@ export default function PageForm({
                   type="button"
                   variant="outline"
                   onClick={() => router.push(redirect ?? pageRoute.list)}
-                  className="border-zinc-700 bg-transparent text-white hover:bg-zinc-800 hover:text-white"
+                  className="border-[#581c87] bg-transparent text-white hover:bg-[#2e1065] hover:text-white"
                 >
                   Back
                 </Button>

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
 
-// Import dari folder parent (admin/barcodes)
+// Import dari folder parent (admin/qrs)
 import PageForm from "../components/page-form";
 import { apiPath, breadcrumb, pageRoute, title } from "../page.config";
 

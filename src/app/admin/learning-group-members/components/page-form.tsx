@@ -28,61 +28,15 @@ import {
 import { PageBreadcrumb } from "@/components/dynamic-page";
 import { pageRoute, title, apiPath } from "../page.config";
 import AsyncSelect from "react-select/async";
-// 👇 1. IMPORT Select DARI react-select 👇
 import Select from "react-select";
+import { customSelectStyles } from "@/lib/utils";
 
-// --- CUSTOM STYLES SELECT (DARK PURPLE THEME) ---
-const customStyles = {
-  control: (base: any, state: any) => ({
-    ...base,
-    backgroundColor: state.isDisabled ? "#18181b" : "#2e1065", // Background Ungu Gelap
-    borderColor: state.isFocused ? "#a855f7" : "#581c87", // Border Ungu Neon saat fokus
-    color: "white",
-    borderRadius: "0.5rem",
-    minHeight: "2.5rem",
-    fontSize: "0.875rem",
-    boxShadow: "none",
-    "&:hover": {
-      borderColor: "#a855f7",
-    },
-  }),
-  menu: (base: any) => ({
-    ...base,
-    backgroundColor: "#2e1065", // Background Menu Ungu Gelap
-    border: "1px solid #581c87",
-    zIndex: 9999,
-  }),
-  option: (base: any, state: any) => ({
-    ...base,
-    backgroundColor: state.isFocused ? "#5b21b6" : "#2e1065", // Hover jadi Ungu Sedang
-    color: "white",
-    cursor: "pointer",
-    "&:active": {
-      backgroundColor: "#7c3aed",
-    },
-  }),
-  singleValue: (base: any) => ({
-    ...base,
-    color: "white",
-  }),
-  input: (base: any) => ({
-    ...base,
-    color: "white",
-  }),
-  placeholder: (base: any) => ({
-    ...base,
-    color: "#c4b5fd", // Ungu muda pudar
-  }),
-};
-
-// --- SCHEMA ---
 const formSchema = z.object({
   learning_group_id: z.string().min(1, "Learning Group is required"),
   user_id: z.string().min(1, "User is required"),
   role_in_group: z.string().min(1, "Role is required"),
 });
 
-// 👇 2. OPSI STATIS UNTUK ROLE 👇
 const roleOptions = [
   { value: "student", label: "Student" },
   { value: "instructor", label: "Instructor" },
@@ -255,25 +209,29 @@ export default function PageForm({
 
   return (
     <SidebarInset>
-      <header className="flex h-16 items-center gap-2 px-4 border-b border-zinc-800">
-        <SidebarTrigger className="-ml-1" />
-        <Separator orientation="vertical" className="mr-1 h-4 bg-zinc-700" />
-        <Breadcrumb>
-          <BreadcrumbList>
-            {breadcrumb?.map((item, index) => (
-              <div key={index} className="flex items-center">
-                <BreadcrumbItem className="hidden md:block">
-                  <BreadcrumbLink href={item.href} className="text-zinc-400 hover:text-white">
-                    {item.name}
-                  </BreadcrumbLink>
-                </BreadcrumbItem>
-                {index + 1 !== breadcrumb.length && (
-                  <BreadcrumbSeparator className="hidden md:block ml-1 text-zinc-600" />
-                )}
-              </div>
-            ))}
-          </BreadcrumbList>
-        </Breadcrumb>
+      <header className="flex h-16 items-center gap-2">
+        <div className="flex items-center gap-2 px-4 overflow-hidden">
+          <SidebarTrigger className="-ml-1" />
+          {breadcrumb && (
+            <>
+              <Separator orientation="vertical" className="mr-1 h-4" />
+              <Breadcrumb className="whitespace-nowrap overflow-hidden text-ellipsis">
+                <BreadcrumbList>
+                  {breadcrumb.map((item, index) => (
+                    <div key={index} className="flex items-center">
+                      <BreadcrumbItem className="hidden md:block">
+                        <BreadcrumbLink href={item.href}>{item.name}</BreadcrumbLink>
+                      </BreadcrumbItem>
+                      {index + 1 !== breadcrumb.length && (
+                        <BreadcrumbSeparator className="hidden md:block ml-1" />
+                      )}
+                    </div>
+                  ))}
+                </BreadcrumbList>
+              </Breadcrumb>
+            </>
+          )}
+        </div>
       </header>
 
       <main className="w-full px-6 py-8">
@@ -296,10 +254,10 @@ export default function PageForm({
                 name="learning_group_id"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-zinc-200">Learning Group</FormLabel>
+                    <FormLabel>Learning Group</FormLabel>
                     <FormControl>
                       <AsyncSelect
-                        styles={customStyles}
+                        styles={customSelectStyles}
                         isDisabled={isDetail}
                         cacheOptions
                         defaultOptions
@@ -324,10 +282,10 @@ export default function PageForm({
                 name="user_id"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-zinc-200">User (Member)</FormLabel>
+                    <FormLabel>User (Member)</FormLabel>
                     <FormControl>
                       <AsyncSelect
-                        styles={customStyles}
+                        styles={customSelectStyles}
                         isDisabled={isDetail}
                         cacheOptions
                         defaultOptions
@@ -346,17 +304,15 @@ export default function PageForm({
                 )}
               />
 
-              {/* ROLE (STATIC SELECT DENGAN REACT-SELECT) */}
               <FormField
                 control={form.control}
                 name="role_in_group"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-zinc-200">Role in Group</FormLabel>
+                    <FormLabel>Role in Group</FormLabel>
                     <FormControl>
-                      {/* 👇 3. GANTI <select> NATIVE DENGAN <Select> DARI REACT-SELECT 👇 */}
                       <Select
-                        styles={customStyles} // Gunakan styles ungu gelap yang sama
+                        styles={customSelectStyles}
                         isDisabled={isDetail}
                         options={roleOptions}
                         value={roleOptions.find(opt => opt.value === field.value)}
@@ -374,7 +330,7 @@ export default function PageForm({
                   type="button"
                   variant="outline"
                   onClick={() => router.push(redirect ?? pageRoute.list)}
-                  className="border-zinc-700 bg-transparent text-white hover:bg-zinc-800 hover:text-white"
+                  className="border-[#581c87] bg-transparent text-white hover:bg-[#2e1065] hover:text-white"
                 >
                   Back
                 </Button>

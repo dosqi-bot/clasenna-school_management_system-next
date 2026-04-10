@@ -29,11 +29,9 @@ import {
 import { PageBreadcrumb } from "@/components/dynamic-page";
 import { pageRoute, title } from "../page.config";
 import AsyncSelect from "react-select/async";
-import { SingleValue } from "react-select";
+import { customSelectStyles } from "@/lib/utils";
+import Select from "react-select";
 
-const API_BASE_URL = "/api";
-
-// --- HELPERS ---
 const getSafeToken = () => {
   if (typeof window === "undefined") return "";
   try {
@@ -42,7 +40,7 @@ const getSafeToken = () => {
     const data = JSON.parse(raw);
     return data.token || data.access_token || data.data?.token || "";
   } catch (e) {
-    console.error("Gagal baca token:", e);
+    console.error("Failed to read token:", e);
     return "";
   }
 };
@@ -56,7 +54,6 @@ const parseResponseData = (json: any): any[] => {
   return [];
 };
 
-// --- SCHEMA ---
 const getFormSchema = (isEdit: boolean) =>
   z
     .object({
@@ -91,36 +88,18 @@ const getFormSchema = (isEdit: boolean) =>
       }
     );
 
-// --- CUSTOM STYLES (DARK PURPLE) ---
-const customStylesAsynSelect = {
-  control: (base: any, state: any) => ({
-    ...base,
-    backgroundColor: state.isDisabled ? "#18181b" : "#2e1065",
-    borderColor: state.isFocused ? "#a855f7" : "#581c87",
-    color: "white",
-    borderRadius: "0.5rem",
-    minHeight: "2.5rem",
-    fontSize: "0.875rem",
-    boxShadow: "none",
-    "&:hover": { borderColor: "#a855f7" },
-  }),
-  menu: (base: any) => ({
-    ...base,
-    backgroundColor: "#2e1065",
-    border: "1px solid #581c87",
-    zIndex: 9999,
-  }),
-  option: (base: any, state: any) => ({
-    ...base,
-    backgroundColor: state.isFocused ? "#5b21b6" : "#2e1065",
-    color: "white",
-    cursor: "pointer",
-    "&:active": { backgroundColor: "#7c3aed" },
-  }),
-  singleValue: (base: any) => ({ ...base, color: "white" }),
-  input: (base: any) => ({ ...base, color: "white" }),
-  placeholder: (base: any) => ({ ...base, color: "#c4b5fd" }),
-};
+const typeOptions = [
+  { value: "teacher", label: "Teacher" },
+  { value: "student", label: "Student" },
+  { value: "admin", label: "Admin" },
+  { value: "staff", label: "Staff" },
+];
+
+const statusOptions = [
+  { value: "active", label: "Active" },
+  { value: "inactive", label: "In Active" },
+  { value: "graduated", label: "Graduated" },
+];
 
 export interface Props {
   id?: string;
@@ -141,9 +120,8 @@ export default function PageForm({
   const [loading, setLoading] = useState(false);
   const [roleOptions, setRoleOptions] = useState([]);
   const [previewAvatar, setPreviewAvatar] = useState("");
-
-  // 2. STATE UNTUK LABEL INSTITUTION (Agar muncul saat Edit)
   const [selectedInstitution, setSelectedInstitution] = useState<any>(null);
+  const [selectedRole, setSelectedRole] = useState<any>(null);
 
   const schema = getFormSchema(!!id);
   const form = useForm<z.infer<typeof schema>>({
@@ -164,13 +142,12 @@ export default function PageForm({
     mode: "onChange",
   });
 
-  // --- 3. FUNGSI LOAD INSTITUTIONS ---
   const loadInstitutions = async (inputValue: string) => {
     const token = getSafeToken();
     if (!token) return [];
 
     try {
-      const url = new URL(`${API_BASE_URL}/institutions`, window.location.origin);
+      const url = new URL(`/api/institutions`, window.location.origin);
       url.searchParams.append("limit", "10");
       url.searchParams.append("status", "active");
       if (inputValue) url.searchParams.append("name.ilike", inputValue);
@@ -191,16 +168,15 @@ export default function PageForm({
     }
   };
 
-  // --- FUNGSI LOAD ROLES ---
-  const fetchRoles = async () => {
+  const loadRoles = async () => {
     const token = getSafeToken();
     if (!token) return;
     try {
-      const url = new URL(`${API_BASE_URL}/roles`, window.location.origin);
+      const url = new URL(`/api/roles`, window.location.origin);
       const res = await fetch(url.toString(), {
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       });
-      if (!res.ok) throw new Error("Gagal mengambil data role");
+      if (!res.ok) throw new Error("Failed to fetch role data");
       const json = await res.json();
       const rolesArray = parseResponseData(json);
 
@@ -218,7 +194,7 @@ export default function PageForm({
     setLoading(true);
     try {
       const token = getSafeToken();
-      if (!token) throw new Error("Sesi habis. Silakan login ulang.");
+      if (!token) throw new Error("Session expired. Please log in again.");
 
       const { repassword, role, ...cleanData } = data;
       const url = id ? `/api/users/${id}` : `/api/users`;
@@ -252,19 +228,15 @@ export default function PageForm({
       const json = await res.json();
       if (!res.ok) throw new Error(json.message || json.error || `Error ${res.status}`);
 
-      toast.success(json.message || "Berhasil disimpan!");
+      toast.success(json.message || "Saved successfully!");
       router.replace(redirect ?? pageRoute.list);
     } catch (err: any) {
       console.error(err);
-      toast.error("Gagal Menyimpan", { description: err.message });
+      toast.error("Failed to save", { description: err.message });
     } finally {
       setLoading(false);
     }
   };
-
-  useEffect(() => {
-    fetchRoles();
-  }, []);
 
   // --- 5. PREFILL DATA SAAT EDIT ---
   useEffect(() => {
@@ -338,9 +310,9 @@ export default function PageForm({
         <div className="max-w-3xl mx-auto space-y-6">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">
-              {id ? (isDetail ? `Detail ${title}` : `Edit ${title}`) : `Create ${title}`}
+              {id ? (isDetail ? `${title} Details` : `Edit ${title}`) : `Create ${title}`}
             </h1>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm text-zinc-400">
               {isDetail ? "" : `Complete the ${title.toLowerCase()} data below.`}
             </p>
           </div>
@@ -357,7 +329,7 @@ export default function PageForm({
                     <FormLabel>Institution</FormLabel>
                     <FormControl>
                       <AsyncSelect
-                        styles={customStylesAsynSelect}
+                        styles={customSelectStyles}
                         isDisabled={isDetail}
                         cacheOptions
                         defaultOptions
@@ -381,9 +353,9 @@ export default function PageForm({
                 name="name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Nama</FormLabel>
+                    <FormLabel>Name</FormLabel>
                     <FormControl>
-                      <Input disabled={isDetail} placeholder="Enter nama" {...field} />
+                      <Input disabled={isDetail} placeholder="Enter name" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -417,18 +389,14 @@ export default function PageForm({
                     <FormItem>
                       <FormLabel>Context Type (Identity)</FormLabel>
                       <FormControl>
-                        <select
-                          className="border rounded-md px-3 py-2 w-full"
-                          disabled={isDetail}
-                          value={field.value}
-                          onChange={(e) => field.onChange(e.target.value)}
-                        >
-                          <option value="">Select Type</option>
-                          <option value="teacher">Teacher</option>
-                          <option value="student">Student</option>
-                          <option value="admin">Admin</option>
-                          <option value="staff">Staff</option>
-                        </select>
+                        <Select
+                          styles={customSelectStyles}
+                          isDisabled={isDetail}
+                          options={typeOptions}
+                          value={typeOptions.find(opt => opt.value === field.value)}
+                          onChange={(option: any) => field.onChange(option?.value || "")}
+                          placeholder="Select Type..."
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -472,16 +440,17 @@ export default function PageForm({
                     <FormLabel>Role</FormLabel>
                     <FormControl>
                       <AsyncSelect
-                        styles={customStylesAsynSelect}
+                        styles={customSelectStyles}
                         isDisabled={isDetail}
-                        defaultOptions={roleOptions}
-                        value={
-                          roleOptions.find((op: any) => op.value === field.value) || null
-                        }
-                        onChange={(option: SingleValue<{ label: string; value: string }>) =>
-                          field.onChange(option?.value)
-                        }
-                        placeholder="Pilih Role"
+                        cacheOptions
+                        defaultOptions
+                        loadOptions={loadInstitutions}
+                        value={selectedRole}
+                        onChange={(option: any) => {
+                          field.onChange(option?.value || "");
+                          setSelectedRole(option);
+                        }}
+                        placeholder="Search Role.."
                         isClearable
                       />
                     </FormControl>
@@ -497,16 +466,14 @@ export default function PageForm({
                   <FormItem>
                     <FormLabel>Status</FormLabel>
                     <FormControl>
-                      <select
-                        className="border rounded-md px-3 py-2 w-full"
-                        disabled={isDetail}
-                        value={field.value || "active"}
-                        onChange={(e) => field.onChange(e.target.value)}
-                      >
-                        <option value="active">Active</option>
-                        <option value="inactive">Inactive</option>
-                        <option value="graduated">Graduated</option>
-                      </select>
+                      <Select
+                        styles={customSelectStyles}
+                        isDisabled={isDetail}
+                        options={statusOptions}
+                        value={statusOptions.find(opt => opt.value === field.value)}
+                        onChange={(option: any) => field.onChange(option?.value || "")}
+                        placeholder="Select Status..."
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -559,7 +526,7 @@ export default function PageForm({
                     name="file"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Avatar (optional)</FormLabel>
+                        <FormLabel>Avatar (Optional)</FormLabel>
                         <FormControl>
                           <Input
                             type="file"
@@ -571,6 +538,7 @@ export default function PageForm({
                                 setPreviewAvatar(URL.createObjectURL(file));
                               }
                             }}
+                            className="file:text-white file:bg-purple-600 file:border-0 file:rounded-md file:mr-4 file:ml-[-8px] file:px-4 cursor-pointer"
                           />
                         </FormControl>
                         <FormMessage />
@@ -591,6 +559,7 @@ export default function PageForm({
                   type="button"
                   variant="outline"
                   onClick={() => router.push(redirect ?? pageRoute.list)}
+                  className="border-[#581c87] bg-transparent text-white hover:bg-[#2e1065] hover:text-white"
                 >
                   Back
                 </Button>

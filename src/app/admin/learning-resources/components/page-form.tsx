@@ -20,39 +20,8 @@ import { Separator } from "@/components/ui/separator";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
 import { PageBreadcrumb } from "@/components/dynamic-page";
 import { pageRoute, title, apiPath } from "../page.config";
+import { customSelectStyles } from "@/lib/utils";
 
-// --- CUSTOM STYLES SELECT (TEMA UNGU GELAP) ---
-const customStyles = {
-    control: (base: any, state: any) => ({
-        ...base,
-        backgroundColor: state.isDisabled ? "#18181b" : "#2e1065",
-        borderColor: state.isFocused ? "#a855f7" : "#581c87",
-        color: "white",
-        borderRadius: "0.5rem",
-        minHeight: "2.5rem",
-        fontSize: "0.875rem",
-        boxShadow: "none",
-        "&:hover": { borderColor: "#a855f7" },
-    }),
-    menu: (base: any) => ({
-        ...base,
-        backgroundColor: "#2e1065",
-        border: "1px solid #581c87",
-        zIndex: 9999,
-    }),
-    option: (base: any, state: any) => ({
-        ...base,
-        backgroundColor: state.isFocused ? "#5b21b6" : "#2e1065",
-        color: "white",
-        cursor: "pointer",
-        "&:active": { backgroundColor: "#7c3aed" },
-    }),
-    singleValue: (base: any) => ({ ...base, color: "white" }),
-    input: (base: any) => ({ ...base, color: "white" }),
-    placeholder: (base: any) => ({ ...base, color: "#c4b5fd" }),
-};
-
-// --- SCHEMA ---
 const formSchema = z.object({
     title: z.string().min(1, "Title is required"),
     learning_group_id: z.string().min(1, "Learning Group is required"),
@@ -188,25 +157,29 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
 
     return (
         <SidebarInset>
-            <header className="flex h-16 items-center gap-2 px-4 border-b border-[#581c87]">
-                <SidebarTrigger className="-ml-1 text-white" />
-                <Separator orientation="vertical" className="mr-1 h-4 bg-[#581c87]" />
-                <Breadcrumb>
-                    <BreadcrumbList>
-                        {breadcrumb?.map((item, index) => (
-                            <Fragment key={index}>
-                                <BreadcrumbItem className="hidden md:block">
-                                    <BreadcrumbLink href={item.href} className="text-[#c4b5fd] hover:text-white transition-colors">
-                                        {item.name}
-                                    </BreadcrumbLink>
-                                </BreadcrumbItem>
-                                {index + 1 !== breadcrumb.length && (
-                                    <BreadcrumbSeparator className="hidden md:block ml-1 text-[#581c87]" />
-                                )}
-                            </Fragment>
-                        ))}
-                    </BreadcrumbList>
-                </Breadcrumb>
+            <header className="flex h-16 items-center gap-2">
+                <div className="flex items-center gap-2 px-4 overflow-hidden">
+                    <SidebarTrigger className="-ml-1" />
+                    {breadcrumb && (
+                        <>
+                            <Separator orientation="vertical" className="mr-1 h-4" />
+                            <Breadcrumb className="whitespace-nowrap overflow-hidden text-ellipsis">
+                                <BreadcrumbList>
+                                    {breadcrumb.map((item, index) => (
+                                        <div key={index} className="flex items-center">
+                                            <BreadcrumbItem className="hidden md:block">
+                                                <BreadcrumbLink href={item.href}>{item.name}</BreadcrumbLink>
+                                            </BreadcrumbItem>
+                                            {index + 1 !== breadcrumb.length && (
+                                                <BreadcrumbSeparator className="hidden md:block ml-1" />
+                                            )}
+                                        </div>
+                                    ))}
+                                </BreadcrumbList>
+                            </Breadcrumb>
+                        </>
+                    )}
+                </div>
             </header>
 
             <main className="w-full px-6 py-8">
@@ -215,7 +188,7 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
                         <h1 className="text-2xl font-semibold tracking-tight text-white">
                             {id ? (isDetail ? `Detail ${title}` : `Edit ${title}`) : `Create ${title}`}
                         </h1>
-                        <p className="text-sm text-[#c4b5fd]">
+                        <p className="text-sm text-zinc-400">
                             {isDetail ? "" : `Tambahkan materi atau resource baru.`}
                         </p>
                     </div>
@@ -225,13 +198,12 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
 
                             <FormField control={form.control} name="title" render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel className="text-zinc-200">Title <span className="text-red-500">*</span></FormLabel>
+                                    <FormLabel>Title <span className="text-red-500">*</span></FormLabel>
                                     <FormControl>
                                         <Input
                                             {...field}
                                             disabled={isDetail}
-                                            className="bg-[#2e1065] border-[#581c87] text-white hover:border-[#a855f7] focus-visible:ring-0 focus-visible:border-[#a855f7]"
-                                            placeholder="Masukkan judul materi..."
+                                            placeholder="Title"
                                         />
                                     </FormControl>
                                     <FormMessage />
@@ -241,10 +213,10 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
                             <div className="grid grid-cols-2 gap-4">
                                 <FormField control={form.control} name="learning_group_id" render={({ field }) => (
                                     <FormItem>
-                                        <FormLabel className="text-zinc-200">Learning Group <span className="text-red-500">*</span></FormLabel>
+                                        <FormLabel>Learning Group <span className="text-red-500">*</span></FormLabel>
                                         <FormControl>
                                             <AsyncSelect
-                                                styles={customStyles}
+                                                styles={customSelectStyles}
                                                 isDisabled={isDetail}
                                                 cacheOptions
                                                 defaultOptions
@@ -263,10 +235,10 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
 
                                 <FormField control={form.control} name="type" render={({ field }) => (
                                     <FormItem>
-                                        <FormLabel className="text-zinc-200">Type</FormLabel>
+                                        <FormLabel>Type</FormLabel>
                                         <FormControl>
                                             <Select
-                                                styles={customStyles}
+                                                styles={customSelectStyles}
                                                 isDisabled={isDetail}
                                                 options={typeOptions}
                                                 value={typeOptions.find(opt => opt.value === field.value)}
@@ -280,13 +252,13 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
 
                             <FormField control={form.control} name="description" render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel className="text-zinc-200">Description</FormLabel>
+                                    <FormLabel>Description</FormLabel>
                                     <FormControl>
                                         <Textarea
                                             {...field}
                                             disabled={isDetail}
-                                            className="bg-[#2e1065] border-[#581c87] text-white hover:border-[#a855f7] focus-visible:ring-0 focus-visible:border-[#a855f7] min-h-[100px]"
-                                            placeholder="Deskripsi materi..."
+                                            className="min-h-[100px]"
+                                            placeholder="Description"
                                         />
                                     </FormControl>
                                     <FormMessage />
@@ -296,13 +268,12 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
                             <div className="grid grid-cols-2 gap-4">
                                 <FormField control={form.control} name="file_url" render={({ field }) => (
                                     <FormItem>
-                                        <FormLabel className="text-zinc-200">File URL (Optional)</FormLabel>
+                                        <FormLabel>File URL (Optional)</FormLabel>
                                         <FormControl>
                                             <Input
                                                 {...field}
                                                 disabled={isDetail}
                                                 placeholder="https://youtube.com/..."
-                                                className="bg-[#2e1065] border-[#581c87] text-white hover:border-[#a855f7] focus-visible:ring-0 focus-visible:border-[#a855f7]"
                                             />
                                         </FormControl>
                                         <FormDescription className="text-xs text-[#c4b5fd]">Isi jika tipe adalah Video/Link</FormDescription>
@@ -312,16 +283,16 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
 
                                 <FormField control={form.control} name="file" render={({ field }) => (
                                     <FormItem>
-                                        <FormLabel className="text-zinc-200">Upload File (Optional)</FormLabel>
+                                        <FormLabel>Upload File (Optional)</FormLabel>
                                         <FormControl>
                                             <Input
                                                 type="file"
                                                 disabled={isDetail}
                                                 onChange={(e) => {
                                                     const file = e.target.files?.[0];
-                                                    field.onChange(file); // Simpan object File-nya
+                                                    field.onChange(file);
                                                 }}
-                                                className="bg-[#2e1065] border-[#581c87] text-[#c4b5fd] hover:border-[#a855f7] file:text-white file:bg-purple-600 file:border-0 file:rounded-md file:mr-4 file:px-3 file:py-1 cursor-pointer"
+                                                className="file:text-white file:bg-purple-600 file:border-0 file:rounded-md file:mr-4 file:ml-[-8px] file:px-4 cursor-pointer"
                                             />
                                         </FormControl>
                                         <FormDescription className="text-xs text-[#c4b5fd]">Isi jika tipe adalah File (PDF, Docs, dll)</FormDescription>

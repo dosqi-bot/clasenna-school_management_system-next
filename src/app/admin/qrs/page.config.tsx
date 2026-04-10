@@ -2,11 +2,11 @@ import { FilterField } from "@/components/dynamic-filter";
 import { DefaultColumnFormat } from "@/components/dynamic-table";
 import { toTitleCase } from "@/lib/helper";
 
-export const title = "Barcode Management";
-export const apiPath = "/api/barcodes";
-const uiPath = "/admin/barcodes";
+export const title = "QR Management";
+export const apiPath = "/api/qrs";
+const uiPath = "/admin/qrs";
 
-export const breadcrumb = [{ name: "Barcodes", href: uiPath }];
+export const breadcrumb = [{ name: "QR Code", href: uiPath }];
 
 export const pageRoute = {
   list: uiPath,

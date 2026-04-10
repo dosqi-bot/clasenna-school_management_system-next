@@ -6,7 +6,7 @@ import { SidebarProvider } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
 import { Loader2 } from "lucide-react";
 
-// Import dari folder parent (admin/barcodes)
+// Import dari folder parent (admin/qrs)
 import PageForm from "../components/page-form";
 import { apiPath, breadcrumb, pageRoute, title } from "../page.config";
 

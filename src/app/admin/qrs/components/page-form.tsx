@@ -10,9 +10,6 @@ import { Button } from "@/components/ui/button";
 import {
   Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription
 } from "@/components/ui/form";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Loader2Icon } from "lucide-react";
 import { toast } from "sonner";
@@ -21,8 +18,10 @@ import { Separator } from "@/components/ui/separator";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
 import { PageBreadcrumb } from "@/components/dynamic-page";
 import { pageRoute, apiPath } from "../page.config";
+import Select from "react-select";
+import AsyncSelect from "react-select/async";
+import { customSelectStyles } from "@/lib/utils";
 
-// --- 1. SCHEMA ---
 const formSchema = z.object({
   learning_group_id: z.string().min(1, "Learning Group is required"),
   type: z.enum(["attendance", "quiz"]),
@@ -32,6 +31,11 @@ const formSchema = z.object({
   late_tolerance_minutes: z.coerce.number().min(0, "Must be positive number"),
   require_near_school: z.boolean().default(false),
 });
+
+const typeOptions = [
+  { value: "attendance", label: "Attendance" },
+  { value: "quiz", label: "Quiz" },
+];
 
 interface Props {
   id?: string;
@@ -43,9 +47,30 @@ interface Props {
 export default function PageForm({ id, defaultValues, isDetail, breadcrumb }: Props) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
-  const [learningGroups, setLearningGroups] = useState<{ id: string, name: string }[]>([]);
+  const [selectedLearningGroup, setSelectedLearningGroup] = useState<any>(null);
 
-  // --- 2. FORM SETUP ---
+
+  const getSafeToken = () => {
+    if (typeof window === "undefined") return "";
+    try {
+      const raw = localStorage.getItem("user_data");
+      if (!raw) return "";
+      const data = JSON.parse(raw);
+      return data.token || data.access_token || "";
+    } catch (e) {
+      return "";
+    }
+  };
+
+  const parseResponseData = (json: any): any[] => {
+    if (!json) return [];
+    if (Array.isArray(json)) return json;
+    if (json.data && Array.isArray(json.data)) return json.data;
+    if (json.data?.data && Array.isArray(json.data.data)) return json.data.data;
+    if (json.results && Array.isArray(json.results)) return json.results;
+    return [];
+  };
+
   const form = useForm({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -60,24 +85,28 @@ export default function PageForm({ id, defaultValues, isDetail, breadcrumb }: Pr
   });
 
   // Fetch Learning Groups
-  useEffect(() => {
-    const fetchGroups = async () => {
-      try {
-        const tokenRaw = localStorage.getItem("user_data");
-        const token = tokenRaw ? JSON.parse(tokenRaw).token : "";
-        const res = await fetch(`/api/learning-groups?limit=100`, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        const json = await res.json();
-        if (json.data?.data) {
-          setLearningGroups(json.data.data);
-        }
-      } catch (e) {
-        console.error("Failed fetching groups", e);
-      }
-    };
-    fetchGroups();
-  }, []);
+  const loadLearningGroups = async (inputValue: string) => {
+    const token = getSafeToken();
+    if (!token) return [];
+    try {
+      const url = new URL(`/api/institutions`, window.location.origin);
+      url.searchParams.append("limit", "10");
+      url.searchParams.append("status", "active");
+      if (inputValue) url.searchParams.append("name.ilike", inputValue);
+
+      const res = await fetch(url.toString(), { headers: { Authorization: `Bearer ${token}` } });
+      const json = await res.json();
+      const list = parseResponseData(json);
+
+      return list.map((item: any) => ({
+        label: item.name,
+        value: item.id,
+      }));
+    } catch (error) {
+      console.error(error);
+      return [];
+    }
+  };
 
   // Set Default Values
   useEffect(() => {
@@ -153,27 +182,29 @@ export default function PageForm({ id, defaultValues, isDetail, breadcrumb }: Pr
 
   return (
     <SidebarInset>
-      <header className="flex h-16 items-center gap-2 px-4 border-b border-zinc-800">
-        <SidebarTrigger className="-ml-1 text-white" />
-        <Separator orientation="vertical" className="mr-1 h-4 bg-zinc-700" />
-        <Breadcrumb>
-          <BreadcrumbList>
-            {breadcrumb?.map((item, i) => (
-              <Fragment key={i}>
-                <BreadcrumbItem>
-                  {i === breadcrumb.length - 1 ? (
-                    <span className="font-normal text-white">{item.name}</span>
-                  ) : (
-                    <BreadcrumbLink href={item.href} className="text-zinc-400 hover:text-white">
-                      {item.name}
-                    </BreadcrumbLink>
-                  )}
-                </BreadcrumbItem>
-                {i < breadcrumb.length - 1 && <BreadcrumbSeparator className="text-zinc-600" />}
-              </Fragment>
-            ))}
-          </BreadcrumbList>
-        </Breadcrumb>
+      <header className="flex h-16 items-center gap-2">
+        <div className="flex items-center gap-2 px-4 overflow-hidden">
+          <SidebarTrigger className="-ml-1" />
+          {breadcrumb && (
+            <>
+              <Separator orientation="vertical" className="mr-1 h-4" />
+              <Breadcrumb className="whitespace-nowrap overflow-hidden text-ellipsis">
+                <BreadcrumbList>
+                  {breadcrumb.map((item, index) => (
+                    <div key={index} className="flex items-center">
+                      <BreadcrumbItem className="hidden md:block">
+                        <BreadcrumbLink href={item.href}>{item.name}</BreadcrumbLink>
+                      </BreadcrumbItem>
+                      {index + 1 !== breadcrumb.length && (
+                        <BreadcrumbSeparator className="hidden md:block ml-1" />
+                      )}
+                    </div>
+                  ))}
+                </BreadcrumbList>
+              </Breadcrumb>
+            </>
+          )}
+        </div>
       </header>
 
       <main className="w-full px-6 py-8">
@@ -189,20 +220,19 @@ export default function PageForm({ id, defaultValues, isDetail, breadcrumb }: Pr
                 {/* --- SELECT TYPE --- */}
                 <FormField control={form.control as any} name="type" render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-zinc-200">Type</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value} disabled={isDetail}>
-                      <FormControl>
-                        {/* 👇 Warna Ungu Gelap (#2e1065) & Border Ungu (#581c87) 👇 */}
-                        <SelectTrigger className="bg-[#2e1065] border-[#581c87] text-white hover:border-[#a855f7] focus:ring-0 focus:border-[#a855f7]">
-                          <SelectValue placeholder="Select Type" />
-                        </SelectTrigger>
-                      </FormControl>
-                      {/* 👇 Background menu dropdown Ungu Gelap 👇 */}
-                      <SelectContent className="bg-[#2e1065] border-[#581c87] text-white shadow-xl">
-                        <SelectItem value="attendance" className="focus:bg-[#5b21b6] focus:text-white cursor-pointer">Attendance</SelectItem>
-                        <SelectItem value="quiz" className="focus:bg-[#5b21b6] focus:text-white cursor-pointer">Quiz</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <FormLabel>Type</FormLabel>
+
+                    <FormControl>
+                      <Select
+                        styles={customSelectStyles}
+                        isDisabled={isDetail}
+                        options={typeOptions}
+                        value={typeOptions.find(opt => opt.value === field.value)}
+                        onChange={(option: any) => field.onChange(option?.value || "")}
+                        placeholder="Select Status..."
+                      />
+                    </FormControl>
+
                     <FormMessage />
                   </FormItem>
                 )} />
@@ -210,40 +240,39 @@ export default function PageForm({ id, defaultValues, isDetail, breadcrumb }: Pr
                 {/* --- SELECT LEARNING GROUP --- */}
                 <FormField control={form.control as any} name="learning_group_id" render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-zinc-200">Learning Group</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value} disabled={isDetail}>
-                      <FormControl>
-                        {/* 👇 Warna Ungu Gelap (#2e1065) & Border Ungu (#581c87) 👇 */}
-                        <SelectTrigger className="bg-[#2e1065] border-[#581c87] text-white hover:border-[#a855f7] focus:ring-0 focus:border-[#a855f7]">
-                          <SelectValue placeholder="Select Group" />
-                        </SelectTrigger>
-                      </FormControl>
-                      {/* 👇 Background menu dropdown Ungu Gelap 👇 */}
-                      <SelectContent className="bg-[#2e1065] border-[#581c87] text-white shadow-xl">
-                        {learningGroups.map((g) => (
-                          <SelectItem key={g.id} value={g.id} className="focus:bg-[#5b21b6] focus:text-white cursor-pointer">
-                            {g.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <FormLabel>Learning Group</FormLabel>
+
+                    <FormControl>
+                      <AsyncSelect
+                        styles={customSelectStyles}
+                        isDisabled={isDetail}
+                        cacheOptions
+                        defaultOptions
+                        loadOptions={loadLearningGroups}
+                        value={selectedLearningGroup}
+                        onChange={(option: any) => {
+                          field.onChange(option?.value || "");
+                          setSelectedLearningGroup(option);
+                        }}
+                        placeholder="Search Institution..."
+                        isClearable
+                      />
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )} />
               </div>
 
               {/* --- DATE TIME SECTION --- */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 border border-[#581c87] p-4 rounded-lg bg-transparent">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 border border-[#FFFFFF26] p-4 rounded-lg bg-transparent">
                 <FormField control={form.control as any} name="start_time" render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-zinc-200">Start Time</FormLabel>
+                    <FormLabel>Start Time</FormLabel>
                     <FormControl>
-                      {/* 👇 Warna Ungu Gelap (#2e1065) & Border Ungu (#581c87) 👇 */}
                       <Input
                         type="datetime-local"
                         {...field}
                         disabled={isDetail}
-                        className="bg-[#2e1065] border-[#581c87] text-white [color-scheme:dark] hover:border-[#a855f7] focus-visible:ring-0 focus-visible:border-[#a855f7]"
                       />
                     </FormControl>
                     <FormMessage />
@@ -252,14 +281,12 @@ export default function PageForm({ id, defaultValues, isDetail, breadcrumb }: Pr
 
                 <FormField control={form.control as any} name="end_time" render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-zinc-200">End Time</FormLabel>
+                    <FormLabel>End Time</FormLabel>
                     <FormControl>
-                      {/* 👇 Warna Ungu Gelap (#2e1065) & Border Ungu (#581c87) 👇 */}
                       <Input
                         type="datetime-local"
                         {...field}
                         disabled={isDetail}
-                        className="bg-[#2e1065] border-[#581c87] text-white [color-scheme:dark] hover:border-[#a855f7] focus-visible:ring-0 focus-visible:border-[#a855f7]"
                       />
                     </FormControl>
                     <FormMessage />
@@ -268,17 +295,14 @@ export default function PageForm({ id, defaultValues, isDetail, breadcrumb }: Pr
 
                 <FormField control={form.control as any} name="expires_at" render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-zinc-200">QR Expires At</FormLabel>
+                    <FormLabel>QR Expires At</FormLabel>
                     <FormControl>
-                      {/* 👇 Warna Ungu Gelap (#2e1065) & Border Ungu (#581c87) 👇 */}
                       <Input
                         type="datetime-local"
                         {...field}
                         disabled={isDetail}
-                        className="bg-[#2e1065] border-[#581c87] text-white [color-scheme:dark] hover:border-[#a855f7] focus-visible:ring-0 focus-visible:border-[#a855f7]"
                       />
                     </FormControl>
-                    <FormDescription className="text-xs text-[#c4b5fd]">Usually same as End Time</FormDescription>
                     <FormMessage />
                   </FormItem>
                 )} />
@@ -287,14 +311,12 @@ export default function PageForm({ id, defaultValues, isDetail, breadcrumb }: Pr
               <div className="grid grid-cols-2 gap-4">
                 <FormField control={form.control as any} name="late_tolerance_minutes" render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-zinc-200">Late Tolerance (Min)</FormLabel>
+                    <FormLabel>Late Tolerance (Min)</FormLabel>
                     <FormControl>
-                      {/* 👇 Warna Ungu Gelap (#2e1065) & Border Ungu (#581c87) 👇 */}
                       <Input
                         type="number"
                         {...field}
                         disabled={isDetail}
-                        className="bg-[#2e1065] border-[#581c87] text-white hover:border-[#a855f7] focus-visible:ring-0 focus-visible:border-[#a855f7]"
                       />
                     </FormControl>
                     <FormMessage />
@@ -302,9 +324,9 @@ export default function PageForm({ id, defaultValues, isDetail, breadcrumb }: Pr
                 )} />
 
                 <FormField control={form.control as any} name="require_near_school" render={({ field }) => (
-                  <FormItem className="flex flex-row items-center justify-between rounded-lg border border-[#581c87] p-3 shadow-sm mt-6">
+                  <FormItem className="flex flex-row items-center justify-between rounded-lg border border-[#FFFFFF26] p-3 shadow-sm mt-6">
                     <div className="space-y-0.5">
-                      <FormLabel className="text-zinc-200">Require Near School</FormLabel>
+                      <FormLabel>Require Near School</FormLabel>
                       <FormDescription className="text-xs text-[#c4b5fd]">Must be within radius</FormDescription>
                     </div>
                     <FormControl>
