@@ -55,13 +55,13 @@ export default function Page() {
       if (!res.ok) throw new Error("Failed to delete");
 
       toast.success("Role deleted successfully");
-      window.location.reload(); // Reload untuk refresh tabel
+      window.location.reload();
     } catch (error) {
       toast.error("Error deleting role");
     }
   };
 
-  // 3. Definisi Kolom Action
+
   const actionColumn: DefaultColumnFormat = {
     key: "actions",
     title: "Actions",
@@ -82,7 +82,7 @@ export default function Page() {
 
           {/* Tombol Edit */}
           <DropdownMenuItem onClick={() => router.push(pageRoute.edit(row.id))}>
-            <Pencil className="mr-2 h-4 w-4" /> Edit
+            Edit Data
           </DropdownMenuItem>
 
           {/* Tombol Delete */}
@@ -90,7 +90,7 @@ export default function Page() {
             onClick={() => handleDelete(row.id)}
             className="text-red-600 focus:text-red-600"
           >
-            <Trash2 className="mr-2 h-4 w-4" /> Delete
+            Delete Data
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

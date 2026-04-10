@@ -105,13 +105,13 @@ export default function Page() {
                         onClick={() => router.push(pageRoute.edit(row.id))}
                         className="focus:bg-[#5b21b6] focus:text-white cursor-pointer"
                     >
-                        <Pencil className="mr-2 h-4 w-4" /> Edit
+                        Edit Data
                     </DropdownMenuItem>
                     <DropdownMenuItem
                         onClick={() => handleDelete(row.id)}
                         className="text-red-400 focus:bg-[#5b21b6] focus:text-red-400 cursor-pointer"
                     >
-                        <Trash2 className="mr-2 h-4 w-4" /> Delete
+                        Delete Data
                     </DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>

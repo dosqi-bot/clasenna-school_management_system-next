@@ -127,7 +127,8 @@ export default function Page() {
                   setSelectedId(id);
                   setShowConfirm(true);
                 }}
-              >
+
+                className="text-red-600 focus:text-red-600">
                 Delete Data
               </DropdownMenuItem>
             )}

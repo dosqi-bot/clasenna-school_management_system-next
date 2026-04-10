@@ -4,7 +4,7 @@ import { useForm, useFieldArray, Control } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, Fragment } from "react"; // ⚠️ Tambahkan Fragment
+import { useEffect, useState, Fragment } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -20,19 +20,35 @@ import { PageBreadcrumb } from "@/components/dynamic-page";
 import { pageRoute, apiPath } from "../page.config";
 import AsyncSelect from "react-select/async";
 
-// --- CUSTOM STYLES ---
+// --- CUSTOM STYLES UNTUK REACT-SELECT ---
 const customStyles = {
   control: (base: any, state: any) => ({
     ...base,
-    backgroundColor: state.isDisabled ? "#f4f4f5" : "white",
-    borderColor: "#e4e4e7",
-    boxShadow: "none",
-    "&:hover": { borderColor: "#e4e4e7" },
-    borderRadius: "0.5rem",
+    backgroundColor: state.isDisabled ? "transparent" : "transparent",
+    borderColor: "var(--border)", // Mengikuti border bawaan template
+    color: "white",
+    borderRadius: "calc(var(--radius) - 2px)",
     minHeight: "2.5rem",
     fontSize: "0.875rem",
+    boxShadow: "none",
+    "&:hover": { borderColor: "var(--ring)" },
   }),
-  menu: (base: any) => ({ ...base, zIndex: 9999 }),
+  menu: (base: any) => ({
+    ...base,
+    backgroundColor: "#0f0a1e", // Warna popover bawaan
+    border: "1px solid var(--border)",
+    zIndex: 9999,
+  }),
+  option: (base: any, state: any) => ({
+    ...base,
+    backgroundColor: state.isFocused ? "rgba(255,255,255,0.1)" : "transparent",
+    color: "white",
+    cursor: "pointer",
+    "&:active": { backgroundColor: "var(--primary)" },
+  }),
+  singleValue: (base: any) => ({ ...base, color: "white" }),
+  input: (base: any) => ({ ...base, color: "white" }),
+  placeholder: (base: any) => ({ ...base, color: "var(--muted-foreground)" }),
 };
 
 // --- SCHEMA ---
@@ -62,7 +78,6 @@ const formSchema = z.object({
   institution_id: z.string().min(1, "Institution required"),
   learning_group_id: z.string().min(1, "Learning Group required"),
 
-  // Nested Array
   quiz_questions: z.array(questionSchema),
 });
 
@@ -75,10 +90,11 @@ function OptionsFieldArray({ nestIndex, control }: { nestIndex: number; control:
   });
 
   return (
-    <div className="space-y-2 mt-2 ml-4 border-l-2 pl-4 border-gray-100">
-      <div className="flex justify-between items-center">
-        <label className="text-xs font-semibold text-muted-foreground uppercase">Options</label>
-        <Button type="button" variant="ghost" size="sm" onClick={() => append({ label: "", value: "" })}>
+    // Border menggunakan warna border bawaan agar menyatu
+    <div className="space-y-2 mt-4 ml-4 border-l-2 pl-4 border-border">
+      <div className="flex justify-between items-center mb-3">
+        <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Options</label>
+        <Button type="button" variant="ghost" size="sm" onClick={() => append({ label: "", value: "" })} className="h-7 text-xs">
           <Plus className="h-3 w-3 mr-1" /> Add Option
         </Button>
       </div>
@@ -88,18 +104,20 @@ function OptionsFieldArray({ nestIndex, control }: { nestIndex: number; control:
             control={control}
             name={`quiz_questions.${nestIndex}.options.${k}.label`}
             render={({ field }) => (
-              <Input {...field} placeholder="Label (e.g. A)" className="w-20" />
+              // Menggunakan Input default tanpa class warna tambahan
+              <Input {...field} placeholder="A" className="w-16 text-center" />
             )}
           />
           <FormField
             control={control}
             name={`quiz_questions.${nestIndex}.options.${k}.value`}
             render={({ field }) => (
+              // Menggunakan Input default
               <Input {...field} placeholder="Answer Value" className="flex-1" />
             )}
           />
-          <Button type="button" variant="ghost" size="icon" onClick={() => remove(k)}>
-            <Trash2 className="h-3 w-3 text-red-500" />
+          <Button type="button" variant="ghost" size="icon" onClick={() => remove(k)} className="hover:bg-destructive/10 h-9 w-9">
+            <Trash2 className="h-4 w-4 text-destructive" />
           </Button>
         </div>
       ))}
@@ -116,7 +134,7 @@ function QuestionsSection({ form, isDetail }: { form: any, isDetail?: boolean })
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h3 className="text-lg font-semibold">Quiz Questions</h3>
+        <h3 className="font-semibold">Quiz Questions</h3>
         {!isDetail && (
           <Button type="button" onClick={() => append({
             question_text: "",
@@ -131,7 +149,8 @@ function QuestionsSection({ form, isDetail }: { form: any, isDetail?: boolean })
       </div>
 
       {fields.map((field, index) => (
-        <div key={field.id} className="border p-4 rounded-lg bg-gray-50 space-y-4">
+        // 👇 Card menggunakan style yang SAMA PERSIS dengan Basic Info (border p-4 rounded-lg)
+        <div key={field.id} className="border p-4 rounded-lg space-y-4">
           <div className="flex justify-between items-start">
             <div className="flex items-center gap-2">
               <span className="bg-primary text-primary-foreground w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold">
@@ -140,8 +159,8 @@ function QuestionsSection({ form, isDetail }: { form: any, isDetail?: boolean })
               <span className="font-medium text-sm">Question</span>
             </div>
             {!isDetail && (
-              <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)}>
-                <Trash2 className="h-4 w-4 text-red-500" />
+              <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)} className="hover:bg-destructive/10">
+                <Trash2 className="h-4 w-4 text-destructive" />
               </Button>
             )}
           </div>
@@ -154,6 +173,7 @@ function QuestionsSection({ form, isDetail }: { form: any, isDetail?: boolean })
                 render={({ field }) => (
                   <FormItem>
                     <FormControl>
+                      {/* Textarea bersih dari class warna */}
                       <Textarea {...field} placeholder="Write the question here..." disabled={isDetail} />
                     </FormControl>
                     <FormMessage />
@@ -169,10 +189,11 @@ function QuestionsSection({ form, isDetail }: { form: any, isDetail?: boolean })
                 render={({ field }) => (
                   <FormItem>
                     <FormControl>
-                      <select {...field} className="w-full border rounded h-9 px-2 text-sm" disabled={isDetail}>
-                        <option value="multiple_choice">Multiple Choice</option>
-                        <option value="essay">Essay</option>
-                        <option value="true_false">True / False</option>
+                      {/* Class disamakan persis dengan class Input shadcn bawaan agar tampilannya sama */}
+                      <select {...field} className="flex h-10 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" disabled={isDetail}>
+                        <option value="multiple_choice" className="bg-[#0f0a1e]">Multiple Choice</option>
+                        <option value="essay" className="bg-[#0f0a1e]">Essay</option>
+                        <option value="true_false" className="bg-[#0f0a1e]">True / False</option>
                       </select>
                     </FormControl>
                   </FormItem>
@@ -184,8 +205,7 @@ function QuestionsSection({ form, isDetail }: { form: any, isDetail?: boolean })
                 render={({ field }) => (
                   <FormItem>
                     <FormControl>
-                      <Input type="number" {...field} placeholder="Points" disabled={isDetail}
-                        value={field.value ?? ""} onChange={e => field.onChange(e.target.value)} />
+                      <Input type="number" {...field} placeholder="Points" disabled={isDetail} value={field.value ?? ""} onChange={e => field.onChange(e.target.value)} />
                     </FormControl>
                   </FormItem>
                 )}
@@ -198,6 +218,7 @@ function QuestionsSection({ form, isDetail }: { form: any, isDetail?: boolean })
             name={`quiz_questions.${index}.correct_answer`}
             render={({ field }) => (
               <FormItem>
+                <FormLabel className="text-xs text-muted-foreground">Correct Answer</FormLabel>
                 <FormControl>
                   <Input {...field} placeholder="Correct Answer (Exact Value)" disabled={isDetail} />
                 </FormControl>
@@ -311,8 +332,6 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
         created_user_id: !id ? getUserId() : undefined,
       };
 
-      console.log("🚀 Payload:", payload);
-
       const res = await fetch(url, {
         method: id ? "PUT" : "POST",
         body: JSON.stringify(payload),
@@ -370,7 +389,6 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
       <header className="flex h-16 items-center gap-2 px-4 border-b">
         <SidebarTrigger className="-ml-1" />
         <Separator orientation="vertical" className="mr-1 h-4" />
-        {/* 🛠️ PERBAIKAN: Gunakan Fragment untuk menghindari Nesting li > li */}
         <Breadcrumb>
           <BreadcrumbList>
             {breadcrumb?.map((item, i) => (
@@ -393,7 +411,7 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
 
               <div className="space-y-4 border p-4 rounded-lg">
-                <h3 className="font-semibold text-gray-900">Basic Information</h3>
+                <h3 className="font-semibold">Basic Information</h3>
                 <div className="grid grid-cols-2 gap-4">
                   <FormField control={form.control} name="title" render={({ field }) => (
                     <FormItem>
@@ -406,10 +424,11 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
                     <FormItem>
                       <FormLabel>Type</FormLabel>
                       <FormControl>
-                        <select {...field} className="w-full border rounded-md h-10 px-3" disabled={isDetail}>
-                          <option value="quiz">Quiz</option>
-                          <option value="midterm">Midterm</option>
-                          <option value="final">Final</option>
+                        {/* Class select ini juga disamakan dengan input bawaan */}
+                        <select {...field} className="flex h-10 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" disabled={isDetail}>
+                          <option value="quiz" className="bg-[#0f0a1e]">Quiz</option>
+                          <option value="midterm" className="bg-[#0f0a1e]">Midterm</option>
+                          <option value="final" className="bg-[#0f0a1e]">Final</option>
                         </select>
                       </FormControl>
                     </FormItem>
@@ -446,7 +465,7 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
               </div>
 
               <div className="space-y-4 border p-4 rounded-lg">
-                <h3 className="font-semibold text-gray-900">Time & Settings</h3>
+                <h3 className="font-semibold">Time & Settings</h3>
                 <div className="grid grid-cols-2 gap-4">
                   <FormField control={form.control} name="start_time" render={({ field }) => (
                     <FormItem>

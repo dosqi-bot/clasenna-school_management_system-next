@@ -42,7 +42,9 @@ export function AppSidebar({ sidebar, ...props }: AppSidebarProps) {
   };
 
   return (
-    <Sidebar collapsible="icon" {...props}>
+    <Sidebar collapsible="icon" {...props}
+      className="bg-[#1a0b2e] md:bg-transparent border-r border-white/10"
+    >
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>

@@ -2,6 +2,23 @@
 
 @custom-variant dark (&:is(.dark *));
 
+@media (max-width: 768px) {
+  [data-mobile="true"] {
+    background-color: #1a0b2e !important;
+    backdrop-filter: blur(12px);
+    border-right: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .sidebar-content,
+  .sidebar-header,
+  .sidebar-footer {
+    background-color: #1a0b2e !important;
+  }
+}
+.sidebar-wrapper {
+  z-index: 50;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -99,20 +116,18 @@
   }
 }
 
-/* OVERRIDE KHUSUS AGAR MENU AKTIF JADI UNGU */
 @layer components {
-  /* Mencari tombol sidebar yang memiliki atribut data-active='true' */
   [data-active="true"] .sidebar-menu-button,
   .sidebar-menu-button[data-active="true"],
   button[data-active="true"] {
     background-color: var(--sidebar-primary) !important;
     color: var(--sidebar-primary-foreground) !important;
-    box-shadow: 0 4px 12px rgba(124, 58, 237, 0.3); /* Sedikit glow ungu */
+    box-shadow: 0 4px 12px rgba(124, 58, 237, 0.3);
   }
 }
 
-@layer utilities {
+/* @layer utilities {
   [data-variant="sidebar"] {
     background-color: transparent !important;
   }
-}
+} */

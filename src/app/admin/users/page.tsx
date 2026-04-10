@@ -157,7 +157,7 @@ export default function Page() {
       type: "html",
       sortable: false,
       textClassName: "text-center",
-      // 👇 KARENA viewAction() MENGEMBALIKAN JSX, TYPESCRIPT AKAN HAPPY
+
       formatter: (_value: any, original: any) => viewAction(original.id),
     },
   ];

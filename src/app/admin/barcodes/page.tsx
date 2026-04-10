@@ -70,10 +70,10 @@ export default function Page() {
           <DropdownMenuLabel>Actions</DropdownMenuLabel>
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={() => router.push(pageRoute.edit(row.id))}>
-            <Pencil className="mr-2 h-4 w-4" /> Edit
+            Edit Data
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => handleDelete(row.id)} className="text-red-600">
-            <Trash2 className="mr-2 h-4 w-4" /> Delete
+            Delete Data
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

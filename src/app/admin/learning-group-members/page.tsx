@@ -80,9 +80,9 @@ export default function Page() {
         <DropdownMenuContent align="end">
           <DropdownMenuLabel>Actions</DropdownMenuLabel>
           <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={() => router.push(pageRoute.details(id))}>View</DropdownMenuItem>
-          <DropdownMenuItem onClick={() => router.push(pageRoute.edit(id))}>Edit</DropdownMenuItem>
-          <DropdownMenuItem onClick={() => { setSelectedId(id); setShowConfirm(true); }} className="text-red-600 focus:text-red-600">Delete</DropdownMenuItem>
+          <DropdownMenuItem onClick={() => router.push(pageRoute.details(id))}>View Data</DropdownMenuItem>
+          <DropdownMenuItem onClick={() => router.push(pageRoute.edit(id))}>Edit Data</DropdownMenuItem>
+          <DropdownMenuItem onClick={() => { setSelectedId(id); setShowConfirm(true); }} className="text-red-600 focus:text-red-600">Delete Data</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
 

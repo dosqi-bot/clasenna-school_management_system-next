@@ -45,7 +45,7 @@ export default function Page() {
         <DropdownMenuSeparator />
         {/* Hanya opsi View, tidak ada Edit/Delete */}
         <DropdownMenuItem onClick={() => router.push(pageRoute.details(id))}>
-          <Eye className="mr-2 h-4 w-4" /> View Details
+          View Data
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

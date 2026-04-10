@@ -7,8 +7,7 @@ export const title = "User Management";
 
 export const apiPath = "/api/users";
 
-// 2. ALAMAT TAMPILAN (UI / FRONTEND)
-// Ini alamat folder halaman admin Anda
+
 const uiPath = "/admin/users";
 
 export const breadcrumb = [{ name: "User Management", href: uiPath }];
@@ -16,7 +15,7 @@ export const breadcrumb = [{ name: "User Management", href: uiPath }];
 export const pageRoute = {
   list: uiPath,
   add: `${uiPath}/add`,
-  // Gunakan uiPath untuk navigasi halaman, bukan apiPath
+
   edit: (id: string) => `${uiPath}/${id}/edit`,
   details: (id: string) => `${uiPath}/${id}`,
 };
