@@ -59,15 +59,11 @@ export const columnFormats: DefaultColumnFormat[] = [
     sortable: true,
     textClassName: "text-left",
     formatter: (value: string) => {
-      // Logic Warna Badge
       let color = "bg-gray-100 text-gray-800";
-      if (value === "active") color = "bg-green-100 text-green-800";
-      if (value === "inactive") color = "bg-red-100 text-red-800";
-      if (value === "expired") color = "bg-yellow-100 text-yellow-800";
-
-      // Tampilkan "-" jika value kosong
+      if (value === "active") color = "bg-green-50 text-green-500";
+      if (value === "inactive") color = "bg-red-50 text-red-500";
+      if (value === "expired") color = "bg-yellow-50 text-yellow-500";
       if (!value) return "-";
-
       return <span className={`px-2 py-1 rounded-full text-xs font-medium capitalize ${color}`}>{value}</span>
     }
   },

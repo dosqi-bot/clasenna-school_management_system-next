@@ -118,7 +118,13 @@ export function DynamicPage({
 
       if (res.status === 401) {
         toast.error("Session expired. Please log in again.");
-        router.push("/auth/login");
+
+
+        localStorage.removeItem("user_data");
+        document.cookie = "token=; path=/; expires=Thu, 01 Jan 1970 00:00:01 GMT;";
+
+
+        window.location.href = "/auth/login";
         return;
       }
 

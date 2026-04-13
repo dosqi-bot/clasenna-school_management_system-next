@@ -44,7 +44,7 @@ export const columnFormats: DefaultColumnFormat[] = [
     textClassName: "mx-3 text-center",
   },
   {
-    key: "institution_name", // Virtual key for display
+    key: "institution_name",
     title: "Institution",
     type: "text",
     sortable: false,
@@ -56,7 +56,7 @@ export const columnFormats: DefaultColumnFormat[] = [
     title: "Active",
     type: "text",
     sortable: true,
-    textClassName: "text-center",
+    textClassName: "mx-3 text-left",
     formatter: (val: boolean) => val ? "Yes" : "No",
   },
 ];
