@@ -1,0 +1,42 @@
+name: Deploy to Production
+
+on:
+  push:
+    branches:
+      - update-next
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Deploy to VPS using Password
+        uses: appleboy/ssh-action@master
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          password: ${{ secrets.SSH_PASSWORD }}
+          script: |
+            echo "🚀 Start deploy..."
+
+            # Load NVM (Agar perintah npm dan pm2 terbaca)
+            export NVM_DIR="$HOME/.nvm"
+            [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+            nvm use 24
+
+            # Masuk ke folder project
+            cd /home/akashiyuu/clasenna-project/clasenna-next-frontend
+
+            echo "📥 Pull latest code"
+            git pull origin update-next
+
+            echo "📦 Install dependencies"
+            npm install
+
+            echo "🏗️ Build app"
+            npm run build
+
+            echo "🔄 Reload PM2"
+            pm2 reload clasenna-next-frontend
+
+            echo "✅ Deploy success 🚀"
