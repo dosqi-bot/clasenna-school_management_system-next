@@ -32,7 +32,6 @@ jobs:
             cd /home/akashiyuu/clasenna-project/clasenna-next-frontend
 
             echo "📥 Force Pull latest code"
-            # 👇 PERBAIKAN: Menambahkan 'x-access-token:' di depan token
             git fetch https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/Tetrabit-id/clasenna-next-frontend.git update-next
             git reset --hard FETCH_HEAD
 
@@ -43,6 +42,8 @@ jobs:
             npm run build
 
             echo "🔄 Reload PM2"
+            # 👇 PERBAIKAN FINAL: Install PM2 di Node v20 sebelum menggunakannya
+            npm install -g pm2
             pm2 reload clasenna-next-frontend
 
             echo "✅ Deploy success 🚀"
