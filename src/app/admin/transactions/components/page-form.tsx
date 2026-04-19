@@ -111,21 +111,36 @@ export default function PageForm({
     try {
       const url = new URL(`/api/subscriptions`, window.location.origin);
       url.searchParams.append("limit", "10");
-      if (inputValue) {
-        // Sesuaikan parameter search backend jika perlu
-      }
+
+      // KITA HAPUS parameter 'relations' agar backend tidak error 500 lagi
+
+      if (inputValue) url.searchParams.append("name.ilike", inputValue);
+
       const res = await fetch(url.toString(), {
         headers: { Authorization: `Bearer ${token}` },
       });
+
+      // Tambahan safety: kalau backend error, jangan paksa baca JSON
+      if (!res.ok) {
+        console.error("API Error Status:", res.status);
+        return [];
+      }
+
       const json = await res.json();
       const list = parseResponseData(json);
 
       return list.map((item: any) => {
-        const label = item.institution?.name
-          ? `${item.institution.name} - ${item.plan?.name || ''}`
-          : item.id;
+        // Kita coba cari kalau-kalau backend ternyata mengirimkan namanya pakai key lain
+        const instName = item.institution?.name || item.institution_name;
+        const planName = item.plan?.name || item.plan_name;
 
-        return { label: label, value: item.id };
+        let finalLabel = item.id; // Default kembali ke UUID kalau nama tidak ditemukan
+
+        if (instName) {
+          finalLabel = planName ? `${instName} - ${planName}` : instName;
+        }
+
+        return { label: finalLabel, value: item.id };
       });
     } catch (error) {
       console.error("Gagal load subscriptions:", error);
@@ -191,21 +206,32 @@ export default function PageForm({
     }
   };
 
+
   useEffect(() => {
+
     if (defaultValues) {
       let subId = "";
       let subLabel = "";
 
-      if (defaultValues.subscription) {
-        subId = defaultValues.subscription.id;
-        subLabel = defaultValues.subscription.institution?.name
-          ? `${defaultValues.subscription.institution.name} - ${defaultValues.subscription.plan?.name}`
-          : subId;
-      } else if (defaultValues.subscription_id) {
-        subId = typeof defaultValues.subscription_id === 'object'
-          ? defaultValues.subscription_id.id
-          : defaultValues.subscription_id;
-        subLabel = subId;
+      // Tangkap data subscription dari defaultValues
+      const subData = defaultValues.subscription || defaultValues.subscription_id;
+
+      if (typeof subData === 'object' && subData !== null) {
+        // Jika backend mengirimkan objek data yang lengkap
+        subId = subData.id || defaultValues.subscription_id;
+
+        const instName = subData.institution?.name || subData.institution_name;
+        const planName = subData.plan?.name || subData.plan_name;
+
+        if (instName) {
+          subLabel = planName ? `${instName} - ${planName}` : instName;
+        } else {
+          subLabel = subId; // Fallback ke UUID jika nama tidak ada
+        }
+      } else {
+        // Jika backend HANYA mengirimkan string UUID
+        subId = subData;
+        subLabel = subData;
       }
 
       form.reset({

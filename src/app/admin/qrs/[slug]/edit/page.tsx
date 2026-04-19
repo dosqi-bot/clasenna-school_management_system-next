@@ -15,8 +15,8 @@ import { getSidebar } from "../../../page.config";
 
 export default function EditPage() {
   const params = useParams();
-  const id = params?.slug as string;
 
+  const id = params?.slug as string;
   const [sidebar, setSidebar] = useState<any>(null);
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);

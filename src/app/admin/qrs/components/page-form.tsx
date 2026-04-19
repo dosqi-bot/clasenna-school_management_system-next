@@ -84,14 +84,13 @@ export default function PageForm({ id, defaultValues, isDetail, breadcrumb }: Pr
     },
   });
 
-  // Fetch Learning Groups
   const loadLearningGroups = async (inputValue: string) => {
     const token = getSafeToken();
     if (!token) return [];
     try {
-      const url = new URL(`/api/institutions`, window.location.origin);
+      const url = new URL(`/api/learning-groups`, window.location.origin);
       url.searchParams.append("limit", "10");
-      url.searchParams.append("status", "active");
+
       if (inputValue) url.searchParams.append("name.ilike", inputValue);
 
       const res = await fetch(url.toString(), { headers: { Authorization: `Bearer ${token}` } });
@@ -108,7 +107,7 @@ export default function PageForm({ id, defaultValues, isDetail, breadcrumb }: Pr
     }
   };
 
-  // Set Default Values
+
   useEffect(() => {
     if (defaultValues) {
       const formatDateTime = (dateStr: string) => {
@@ -116,8 +115,21 @@ export default function PageForm({ id, defaultValues, isDetail, breadcrumb }: Pr
         return new Date(dateStr).toISOString().slice(0, 16);
       };
 
+      let lgId = "";
+      let lgLabel = "";
+
+      if (defaultValues.learning_group) {
+        lgId = defaultValues.learning_group.id;
+        lgLabel = defaultValues.learning_group.name;
+      } else if (defaultValues.learning_group_id) {
+        lgId = typeof defaultValues.learning_group_id === 'object'
+          ? defaultValues.learning_group_id.id
+          : defaultValues.learning_group_id;
+        lgLabel = lgId;
+      }
+
       form.reset({
-        learning_group_id: defaultValues.learning_group_id,
+        learning_group_id: lgId,
         type: defaultValues.type,
         late_tolerance_minutes: defaultValues.late_tolerance_minutes,
         require_near_school: defaultValues.require_near_school,
@@ -125,6 +137,11 @@ export default function PageForm({ id, defaultValues, isDetail, breadcrumb }: Pr
         end_time: formatDateTime(defaultValues.end_time),
         expires_at: formatDateTime(defaultValues.expires_at),
       });
+
+
+      if (lgId) {
+        setSelectedLearningGroup({ label: lgLabel, value: lgId });
+      }
     }
   }, [defaultValues, form]);
 

@@ -26,19 +26,17 @@ export const columnFormats: DefaultColumnFormat[] = [
     textClassName: "mx-3 text-left",
     formatter: (val: string) => toTitleCase(val) || "-",
   },
-  {
-    key: "email",
-    title: "Email",
-    type: "text",
-    sortable: true,
-    textClassName: "mx-3 text-left",
-  },
+
   {
     key: "address",
     title: "Address",
     type: "text",
     sortable: true,
     textClassName: "mx-3 text-left",
+    formatter: (val: string) => {
+      if (!val) return "-";
+      return val.length > 35 ? val.substring(0, 25) + "..." : val;
+    },
   },
   {
     key: "status",
@@ -92,12 +90,7 @@ export const filterFields: FilterField[] = [
     type: "text",
     placeholder: "Search by name",
   },
-  {
-    key: "email.ilike",
-    label: "Email",
-    type: "text",
-    placeholder: "Search by email",
-  },
+
   {
     key: "address.ilike",
     label: "Address",

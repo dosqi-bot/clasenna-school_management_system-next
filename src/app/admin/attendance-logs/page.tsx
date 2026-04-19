@@ -33,10 +33,13 @@ export default function Page() {
   const router = useRouter();
   const [sidebar, setSidebar] = useState<any>(null);
 
+  const [selectedInstitutionId, setSelectedInstitutionId] = useState<string | null>(null);
+
   useEffect(() => {
     const userRaw = localStorage.getItem("user_data") || "{}";
     const userData = JSON.parse(userRaw);
     setSidebar(getSidebar(pathname, userData));
+    setSelectedInstitutionId(userData.institution.id || null);
   }, [pathname]);
 
   // 👇 FUNGSI ARSIP (Pengganti Delete)

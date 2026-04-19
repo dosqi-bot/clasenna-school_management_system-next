@@ -43,7 +43,7 @@ export default function Page() {
   const [sidebar, setSidebar] = useState<any>(null);
   const [showConfirm, setShowConfirm] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-
+  const [selectedInstitutionId, setSelectedInstitutionId] = useState<string | null>(null);
   const handleDelete = async () => {
     if (!selectedId) return;
     try {
@@ -110,6 +110,7 @@ export default function Page() {
     const userRaw = localStorage.getItem("user_data") || "{}";
     const userData = JSON.parse(userRaw);
     setSidebar(getSidebar(pathname, userData));
+    setSelectedInstitutionId(userData.institution.id || null);
   }, [pathname]);
 
   if (!sidebar) return null;

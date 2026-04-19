@@ -53,7 +53,7 @@ export default function Page() {
   // 2. STATE PILIHAN SUPER ADMIN
   const [selectedInstitutionId, setSelectedInstitutionId] = useState<string | null>(null);
 
-  // --- LOGIKA DELETE (DIPULIHKAN) ---
+
   const handleDelete = async () => {
     if (!selectedId) return;
     try {
@@ -168,6 +168,8 @@ export default function Page() {
     const sidebarData = getSidebar(pathname, userData);
     setUser(userData);
     setSidebar(sidebarData);
+    setSelectedInstitutionId(userData.institution.id || null);
+    console.log("User Data:", userData);
   }, [pathname]);
 
   if (!sidebar) return null;

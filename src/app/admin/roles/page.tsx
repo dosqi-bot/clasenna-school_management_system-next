@@ -9,7 +9,7 @@ import { getSidebar } from "../page.config";
 import {
   apiPath,
   pageRoute,
-  columnFormats as baseColumns, // Rename agar bisa digabung
+  columnFormats as baseColumns,
   breadcrumb,
   title,
   filterFields,
@@ -80,12 +80,14 @@ export default function Page() {
           <DropdownMenuLabel>Actions</DropdownMenuLabel>
           <DropdownMenuSeparator />
 
-          {/* Tombol Edit */}
+          <DropdownMenuItem onClick={() => router.push(pageRoute.details(row.id))}>
+            View Data
+          </DropdownMenuItem>
+
           <DropdownMenuItem onClick={() => router.push(pageRoute.edit(row.id))}>
             Edit Data
           </DropdownMenuItem>
 
-          {/* Tombol Delete */}
           <DropdownMenuItem
             onClick={() => handleDelete(row.id)}
             className="text-red-600 focus:text-red-600"

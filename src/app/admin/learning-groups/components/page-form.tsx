@@ -106,6 +106,9 @@ export default function PageForm({
     mode: "onChange",
   });
 
+
+  const watchType = form.watch("type");
+
   // Load Institution Options
   const loadInstitutions = async (inputValue: string) => {
     const token = getSafeToken();
@@ -374,23 +377,27 @@ export default function PageForm({
                   )}
                 />
 
-                <FormField
-                  control={form.control}
-                  name="department"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Department</FormLabel>
-                      <FormControl>
-                        <Input
-                          disabled={isDetail}
-                          placeholder="e.g. Engineering"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+
+                {watchType !== "school-class" && (
+                  <FormField
+                    control={form.control}
+                    name="department"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Department</FormLabel>
+                        <FormControl>
+                          <Input
+                            disabled={isDetail}
+                            placeholder="e.g. Engineering"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                )}
+
               </div>
 
               <div className="grid grid-cols-2 gap-4">

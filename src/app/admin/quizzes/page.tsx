@@ -30,8 +30,8 @@ export default function Page() {
   const pathname = usePathname();
   const router = useRouter();
   const [sidebar, setSidebar] = useState<any>(null);
+  const [selectedInstitutionId, setSelectedInstitutionId] = useState<string | null>(null);
 
-  // --- HANYA VIEW DETAIL ACTION ---
   const viewAction = (id: string) => (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -43,9 +43,19 @@ export default function Page() {
       <DropdownMenuContent align="end">
         <DropdownMenuLabel>Actions</DropdownMenuLabel>
         <DropdownMenuSeparator />
-        {/* Hanya opsi View, tidak ada Edit/Delete */}
+
         <DropdownMenuItem onClick={() => router.push(pageRoute.details(id))}>
           View Data
+        </DropdownMenuItem>
+
+        {/* 👇 Tambahkan kembali tombol Edit */}
+        <DropdownMenuItem onClick={() => router.push(pageRoute.edit(id))}>
+          Edit Data
+        </DropdownMenuItem>
+
+        {/* 👇 Tambahkan kembali tombol Delete (opsional, jika Anda mau buat fitur delete nanti) */}
+        <DropdownMenuItem onClick={() => console.log("Delete", id)} className="text-red-600 focus:text-red-600">
+          Delete Data
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -67,6 +77,7 @@ export default function Page() {
     const userRaw = localStorage.getItem("user_data") || "{}";
     const userData = JSON.parse(userRaw);
     setSidebar(getSidebar(pathname, userData));
+    setSelectedInstitutionId(userData.institution.id || null);
   }, [pathname]);
 
   if (!sidebar) return null;
@@ -81,7 +92,7 @@ export default function Page() {
         columnFormats={columnFormats}
         apiPath={apiPath}
         pageRoute={pageRoute}
-        showAddAction={false}
+        showAddAction={true}
         showExportAction={false}
         showImportAction={false}
         queryWithTenandID={false}

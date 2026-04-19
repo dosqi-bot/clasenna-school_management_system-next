@@ -48,7 +48,7 @@ export default function Page() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [user, setUser] = useState({});
 
-  // --- FUNGSI ARSIP (PENGGANTI DELETE) ---
+
   const handleArchive = async () => {
     if (!selectedId) return;
     try {
@@ -56,12 +56,12 @@ export default function Page() {
       const userData = JSON.parse(userRaw);
       const token = userData.token || userData.access_token || "";
 
-      // Kirim status 'inactive' via FormData
+
       const formData = new FormData();
       formData.append("status", "inactive");
 
       const res = await fetch(`${apiPath}/${selectedId}`, {
-        method: "PUT", // Gunakan PUT untuk Edit
+        method: "PUT",
         headers: {
           "Authorization": `Bearer ${token}`
         },

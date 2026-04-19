@@ -20,17 +20,29 @@ import {
   Layers,
 } from "lucide-react";
 
+
 interface UserData {
   id: string;
   name: string;
   email: string;
+  role?: {
+    name: string;
+  };
 }
 
 export function getSidebar(pathname: string, user?: UserData) {
-
-
   const isActive = (url: string) => pathname === url || pathname.startsWith(`${url}/`);
 
+  const isSuperAdmin = user?.role?.name?.toLowerCase() === "super admin";
+
+
+  const superAdminOnlyUrls = [
+    "/admin/roles",
+    "/admin/institutions",
+    "/admin/subscriptions",
+    "/admin/plans",
+    "/admin/transactions",
+  ];
 
   const projects = [
     {
@@ -40,7 +52,6 @@ export function getSidebar(pathname: string, user?: UserData) {
       isActive: pathname === "/admin" || pathname === "/",
     },
   ].filter(item => hasPermission("dashboard:get-all") || true);
-
 
   const navMain = [
     {
@@ -58,7 +69,11 @@ export function getSidebar(pathname: string, user?: UserData) {
           url: "/admin/roles",
           permission: "roles:get-all",
         },
-      ].filter(sub => !sub.permission || hasPermission(sub.permission)),
+      ].filter(sub => {
+        // Jika URL masuk daftar sensitif DAN bukan super admin, sembunyikan!
+        if (superAdminOnlyUrls.includes(sub.url) && !isSuperAdmin) return false;
+        return !sub.permission || hasPermission(sub.permission);
+      }),
     },
     {
       title: "Academic Setup",
@@ -80,7 +95,10 @@ export function getSidebar(pathname: string, user?: UserData) {
           url: "/admin/qrs",
           permission: "qrs:get-all",
         },
-      ].filter(sub => !sub.permission || hasPermission(sub.permission)),
+      ].filter(sub => {
+        if (superAdminOnlyUrls.includes(sub.url) && !isSuperAdmin) return false;
+        return !sub.permission || hasPermission(sub.permission);
+      }),
     },
     {
       title: "Learning Content",
@@ -102,7 +120,10 @@ export function getSidebar(pathname: string, user?: UserData) {
           url: "/admin/attendance-logs",
           permission: "attendance-logs:get-all",
         },
-      ].filter(sub => !sub.permission || hasPermission(sub.permission)),
+      ].filter(sub => {
+        if (superAdminOnlyUrls.includes(sub.url) && !isSuperAdmin) return false;
+        return !sub.permission || hasPermission(sub.permission);
+      }),
     },
     {
       title: "Examination",
@@ -119,7 +140,10 @@ export function getSidebar(pathname: string, user?: UserData) {
           url: "/admin/quiz-sessions",
           permission: "quiz-sessions:get-all",
         },
-      ].filter(sub => !sub.permission || hasPermission(sub.permission)),
+      ].filter(sub => {
+        if (superAdminOnlyUrls.includes(sub.url) && !isSuperAdmin) return false;
+        return !sub.permission || hasPermission(sub.permission);
+      }),
     },
     {
       title: "Billing & Plans",
@@ -141,7 +165,10 @@ export function getSidebar(pathname: string, user?: UserData) {
           url: "/admin/transactions",
           permission: "transactions:get-all",
         },
-      ].filter(sub => !sub.permission || hasPermission(sub.permission)),
+      ].filter(sub => {
+        if (superAdminOnlyUrls.includes(sub.url) && !isSuperAdmin) return false;
+        return !sub.permission || hasPermission(sub.permission);
+      }),
     },
   ].filter(group => group.items.length > 0);
 

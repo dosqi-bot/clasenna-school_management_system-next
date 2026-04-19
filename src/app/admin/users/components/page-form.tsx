@@ -168,25 +168,25 @@ export default function PageForm({
     }
   };
 
-  const loadRoles = async () => {
+  const loadRoles = async (inputValue: string) => {
     const token = getSafeToken();
-    if (!token) return;
+    if (!token) return [];
     try {
       const url = new URL(`/api/roles`, window.location.origin);
+
       const res = await fetch(url.toString(), {
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       });
       if (!res.ok) throw new Error("Failed to fetch role data");
       const json = await res.json();
       const rolesArray = parseResponseData(json);
-
-      const options: any = rolesArray.map((role: any) => ({
+      return rolesArray.map((role: any) => ({
         label: role.name,
         value: role.id,
       }));
-      setRoleOptions(options);
     } catch (err: any) {
       console.error("Fetch role error:", err);
+      return [];
     }
   };
 
@@ -240,6 +240,7 @@ export default function PageForm({
 
   // --- 5. PREFILL DATA SAAT EDIT ---
   useEffect(() => {
+
     if (defaultValues) {
       const roleId = defaultValues.role_id || defaultValues.role?.id || "";
       setPreviewAvatar(defaultValues.avatar_url ?? "");
@@ -444,7 +445,7 @@ export default function PageForm({
                         isDisabled={isDetail}
                         cacheOptions
                         defaultOptions
-                        loadOptions={loadInstitutions}
+                        loadOptions={loadRoles} // 👈 UBAH BAGIAN INI MENJADI loadRoles
                         value={selectedRole}
                         onChange={(option: any) => {
                           field.onChange(option?.value || "");

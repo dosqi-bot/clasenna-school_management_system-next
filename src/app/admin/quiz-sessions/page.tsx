@@ -30,7 +30,7 @@ export default function Page() {
   const pathname = usePathname();
   const router = useRouter();
   const [sidebar, setSidebar] = useState<any>(null);
-
+  const [selectedInstitutionId, setSelectedInstitutionId] = useState<string | null>(null);
   // --- VIEW DETAILS ACTION ONLY ---
   const viewAction = (id: string) => (
     <DropdownMenu>
@@ -67,6 +67,7 @@ export default function Page() {
     const userRaw = localStorage.getItem("user_data") || "{}";
     const userData = JSON.parse(userRaw);
     setSidebar(getSidebar(pathname, userData));
+    setSelectedInstitutionId(userData.institution.id || null);
   }, [pathname]);
 
   if (!sidebar) return null;

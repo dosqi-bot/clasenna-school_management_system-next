@@ -146,11 +146,11 @@ export default function PageForm({
 
   // Isi data form saat Edit
   useEffect(() => {
+
     if (defaultValues) {
       setPreviewAvatar(defaultValues.avatar_url ?? ""); // Preview gambar lama
       form.reset({
         name: defaultValues.name || "",
-        email: defaultValues.email || "",
         address: defaultValues.address || "",
         latitude: defaultValues.latitude || 0,
         longitude: defaultValues.longitude || 0,
@@ -186,7 +186,7 @@ export default function PageForm({
           )}
         </div>
       </header>
-      
+
       <main className="w-full px-6 py-8">
         <div className="max-w-3xl mx-auto space-y-6">
           <div>
@@ -224,7 +224,7 @@ export default function PageForm({
                 )}
               />
 
-              {/* INPUT EMAIL */}
+              {/* INPUT Email */}
               <FormField
                 control={form.control}
                 name="email"
@@ -233,9 +233,8 @@ export default function PageForm({
                     <FormLabel>Email</FormLabel>
                     <FormControl>
                       <Input
-                        type="email"
                         disabled={isDetail}
-                        placeholder="school@example.com"
+                        placeholder="e.g. info@jakarta.sch.id"
                         {...field}
                       />
                     </FormControl>

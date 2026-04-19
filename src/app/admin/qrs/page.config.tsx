@@ -26,9 +26,13 @@ export const columnFormats: DefaultColumnFormat[] = [
     type: "text",
     sortable: true,
     textClassName: "mx-3 text-left uppercase font-bold text-xs",
-    formatter: (val: string) => {
-      const color = val === "attendance" ? "text-blue-600 bg-blue-50" : "text-purple-600 bg-purple-50";
-      return <span className={`px-2 py-1 rounded ${color}`}>{toTitleCase(val) || "-"}</span>;
+    formatter: (value: string) => {
+      let color = "bg-gray-100 text-gray-800";
+      if (value === "attendance") color = "bg-blue-50 text-blue-500";
+      if (value === "quiz") color = "bg-red-50 text-red-500";
+      if (value === "expired") color = "bg-yellow-50 text-yellow-500";
+      if (!value) return "-";
+      return <span className={`px-2 py-1 rounded-full text-xs font-medium capitalize ${color}`}>{value}</span>
     }
   },
 

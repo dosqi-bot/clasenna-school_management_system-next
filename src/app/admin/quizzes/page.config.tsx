@@ -9,9 +9,8 @@ export const breadcrumb = [{ name: "Quizzes", href: uiPath }];
 
 export const pageRoute = {
   list: uiPath,
-  // Kita hilangkan route add/edit karena tidak dipakai
-  add: "#",
-  edit: (id: string) => `${uiPath}/${id}`, // Redirect Edit ke Detail saja (safe guard)
+  add: `${uiPath}/add`,
+  edit: (id: string) => `${uiPath}/${id}/edit`,
   details: (id: string) => `${uiPath}/${id}`,
 };
 
@@ -29,18 +28,17 @@ export const columnFormats: DefaultColumnFormat[] = [
     type: "text",
     sortable: true,
     textClassName: "mx-3 text-left capitalize",
-    formatter: (val: string) => {
-      // Styling Badge Type
+    formatter: (value: string) => {
       let color = "bg-gray-100 text-gray-800";
-      if (val === 'midterm') color = "bg-purple-100 text-purple-800";
-      if (val === 'final') color = "bg-red-100 text-red-800";
-      if (val === 'quiz') color = "bg-blue-100 text-blue-800";
-
-      return <span className={`px-2 py-1 rounded-md text-xs font-medium ${color}`}>{val}</span>;
+      if (value === "final") color = "bg-blue-50 text-blue-500";
+      if (value === "quiz") color = "bg-red-50 text-red-500";
+      if (value === "midterm") color = "bg-yellow-50 text-yellow-500";
+      if (!value) return "-";
+      return <span className={`px-2 py-1 rounded-full text-xs font-medium capitalize ${color}`}>{value}</span>
     }
   },
   {
-    key: "institution_name", // Virtual Key (backend harus kirim relasi)
+    key: "institution_name",
     title: "Institution",
     type: "text",
     sortable: false,
