@@ -32,8 +32,8 @@ jobs:
             cd /home/akashiyuu/clasenna-project/clasenna-next-frontend
 
             echo "📥 Force Pull latest code"
-            # 👇 PERBAIKAN: Menggunakan Token rahasia GitHub agar diizinkan masuk ke repo Private
-            git fetch https://${{ secrets.GITHUB_TOKEN }}@github.com/Tetrabit-id/clasenna-next-frontend.git update-next
+            # 👇 PERBAIKAN: Menambahkan 'x-access-token:' di depan token
+            git fetch https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/Tetrabit-id/clasenna-next-frontend.git update-next
             git reset --hard FETCH_HEAD
 
             echo "📦 Install dependencies"
