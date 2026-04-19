@@ -16,10 +16,10 @@ jobs:
           host: ${{ secrets.SSH_HOST }}
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
-         script: |
+          script: |
             # 👇 set -e membuat script OTOMATIS BERHENTI (Gagal/Merah) jika ada 1 saja error
             set -e 
-            
+
             echo "🚀 Start deploy..."
 
             # Load NVM
