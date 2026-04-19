@@ -15,8 +15,11 @@ jobs:
         with:
           host: ${{ secrets.SSH_HOST }}
           username: ${{ secrets.SSH_USER }}
-          key: ${{ secrets.SSH_PRIVATE_KEY }} # 👈 Sekarang menggunakan Private Key
-          script: |
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+         script: |
+            # 👇 set -e membuat script OTOMATIS BERHENTI (Gagal/Merah) jika ada 1 saja error
+            set -e 
+            
             echo "🚀 Start deploy..."
 
             # Load NVM
@@ -27,8 +30,10 @@ jobs:
             # Masuk ke folder Clasenna
             cd /home/akashiyuu/clasenna-project/clasenna-next-frontend
 
-            echo "📥 Pull latest code"
-            git pull origin update-next
+            echo "📥 Force Pull latest code"
+            # 👇 Kita ganti git pull biasa dengan jurus Reset Hard agar memaksa kode server sama persis dengan GitHub
+            git fetch origin update-next
+            git reset --hard origin/update-next
 
             echo "📦 Install dependencies"
             npm install
