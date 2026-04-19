@@ -25,7 +25,6 @@ jobs:
             export NVM_DIR="$HOME/.nvm"
             [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
 
-            # 👇 PERBAIKAN UTAMA: Install versi Node.js yang stabil (LTS) lalu gunakan
             nvm install 20
             nvm use 20
 
@@ -33,8 +32,9 @@ jobs:
             cd /home/akashiyuu/clasenna-project/clasenna-next-frontend
 
             echo "📥 Force Pull latest code"
-            git fetch origin update-next
-            git reset --hard origin/update-next
+            # 👇 PERBAIKAN: Menggunakan Token rahasia GitHub agar diizinkan masuk ke repo Private
+            git fetch https://${{ secrets.GITHUB_TOKEN }}@github.com/Tetrabit-id/clasenna-next-frontend.git update-next
+            git reset --hard FETCH_HEAD
 
             echo "📦 Install dependencies"
             npm install
