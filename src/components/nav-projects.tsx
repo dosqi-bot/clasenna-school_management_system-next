@@ -10,7 +10,6 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  useSidebar,
 } from "@/components/ui/sidebar"
 import { cn } from "@/lib/utils"
 
@@ -24,19 +23,13 @@ export function NavProjects({
     isActive: boolean
   }[]
 }) {
-  const { isMobile } = useSidebar()
-
   return (
-    // 👇 1. HAPUS class "group-data-[collapsible=icon]:hidden" di sini 👇
     <SidebarGroup>
-
-      {/* Teks "Highlight" ini akan otomatis disembunyikan oleh template saat sidebar mengecil */}
       <SidebarGroupLabel>Highlight</SidebarGroupLabel>
 
       <SidebarMenu>
         {projects.map((item) => (
           <SidebarMenuItem key={item.title}>
-            {/* 👇 2. Tambahkan tooltip={item.title} agar namanya melayang saat di-hover pada mode icon 👇 */}
             <SidebarMenuButton asChild tooltip={item.title}>
               <a
                 href={item.url}

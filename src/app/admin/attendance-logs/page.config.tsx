@@ -24,6 +24,20 @@ export const columnFormats: DefaultColumnFormat[] = [
     formatter: (val: string) => toTitleCase(val) || "-",
   },
   {
+    key: "qr_type",
+    title: "QR Type",
+    type: "text",
+    sortable: true,
+    textClassName: "mx-3 text-left capitalize",
+    formatter: (value: string) => {
+      let color = "bg-gray-100 text-gray-800";
+      if (value === "attendance") color = "bg-blue-50 text-blue-500";
+      if (value === "quiz") color = "bg-red-50 text-red-500";
+      if (!value) return "-";
+      return <span className={`px-3 py-1 rounded-full text-xs font-medium capitalize ${color}`}>{value}</span>
+    }
+  },
+  {
     key: "qr_code",
     title: "QR Code",
     type: "text",
@@ -35,10 +49,10 @@ export const columnFormats: DefaultColumnFormat[] = [
     title: "Location",
     type: "html",
     sortable: false,
-    textClassName: "mx-3 text-left text-xs",
+    textClassName: "mx-3 text-left",
     formatter: (_val: any, row: any) => (
       <a
-        href={`https://www.google.com/maps/search/?api=1&query=${row.latitude},${row.longitude}`}
+        href={`https://www.google.com/maps/search/?api=1&query=${row.location_lat},${row.location_long}`}
         target="_blank"
         rel="noreferrer"
         className="text-blue-600 hover:underline flex items-center gap-1"
@@ -48,11 +62,26 @@ export const columnFormats: DefaultColumnFormat[] = [
     ),
   },
   {
+    key: "status",
+    title: "Status",
+    type: "text",
+    sortable: true,
+    textClassName: "mx-3 text-left capitalize",
+    formatter: (value: string) => {
+      let color = "bg-gray-100 text-gray-800";
+      if (value === "present") color = "bg-green-50 text-green-500";
+      if (value === "absent") color = "bg-red-50 text-red-500";
+      if (value === "") color = "bg-yellow-50 text-yellow-500";
+      if (!value) return "-";
+      return <span className={`px-3 py-1 rounded-full text-xs font-medium capitalize ${color}`}>{value}</span>
+    }
+  },
+  {
     key: "created_at",
     title: "Time",
     type: "date",
     sortable: true,
-    textClassName: "mx-3 text-left text-xs text-muted-foreground",
+    textClassName: "mx-3 text-left text-muted-foreground",
     formatter: (val: string) => val ? new Date(val).toLocaleString('id-ID') : "-",
   },
 ];

@@ -1,20 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Eye, EyeOff, Loader2Icon } from "lucide-react";
-import Cookies from "js-cookie";
+import { env } from "process";
 
 type LoginFormProps = {
   className?: string;
@@ -27,7 +19,6 @@ type LoginFormProps = {
 export function LoginForm({
   className,
   registerPath = "/auth/register",
-  forgotPasswordPath = "/forgot-password",
   loading = false,
   onSubmit,
   ...props
@@ -41,7 +32,7 @@ export function LoginForm({
     const form = e.currentTarget;
     const data = new FormData(form);
     data.set("remember_me", String(rememberMe));
-    (form as any).remember_me_value = rememberMe;
+    (form as HTMLFormElement & { remember_me_value?: boolean }).remember_me_value = rememberMe;
 
     if (onSubmit) onSubmit(e);
   };
@@ -51,7 +42,7 @@ export function LoginForm({
       className={cn("flex flex-col justify-around min-h-screen w-full p-10", className)}
       {...props}
     >
-      <img src="/Clasenna.png" alt="" className="w-35" />
+      <Image src="/Clasenna.png" alt="Clasenna" width={140} height={48} className="w-35 h-auto" />
       <div>
         <div className="mt-10 mb-5 grid gap-2">
           <h2 className="text-3xl font-bold leading-tight tracking-tighter text-white">
@@ -115,7 +106,7 @@ export function LoginForm({
         </form>
       </div>
       <div className="text-center text-white text-sm font-thin">
-        v1.0.0 @tetrabit
+        Copyright © {new Date().getFullYear()} Clasenna. All rights reserved. {process.env.NEXT_PUBLIC_VERSION}
       </div>
     </div>
   );

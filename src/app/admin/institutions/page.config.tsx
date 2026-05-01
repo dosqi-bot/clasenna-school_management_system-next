@@ -43,14 +43,14 @@ export const columnFormats: DefaultColumnFormat[] = [
     title: "Status",
     type: "text",
     sortable: false,
-    textClassName: "text-left",
+    textClassName: "mx-3 text-left capitalize",
     formatter: (value: string) => {
       let color = "bg-gray-100 text-gray-800";
       if (value === "active") color = "bg-green-50 text-green-500";
       if (value === "inactive") color = "bg-red-50 text-red-500";
       if (value === "expired") color = "bg-yellow-50 text-yellow-500";
       if (!value) return "-";
-      return <span className={`px-2 py-1 rounded-full text-xs font-medium capitalize ${color}`}>{value}</span>
+      return <span className={`px-3 py-1 rounded-full text-xs font-medium capitalize ${color}`}>{value}</span>
     }
   },
   {

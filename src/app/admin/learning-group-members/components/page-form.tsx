@@ -29,7 +29,7 @@ import { PageBreadcrumb } from "@/components/dynamic-page";
 import { pageRoute, title, apiPath } from "../page.config";
 import AsyncSelect from "react-select/async";
 import Select from "react-select";
-import { customSelectStyles } from "@/lib/utils";
+import { customSelectStyles, parseResponseData } from "@/lib/utils";
 
 const formSchema = z.object({
   learning_group_id: z.string().min(1, "Learning Group is required"),
@@ -70,18 +70,9 @@ export default function PageForm({
       if (!raw) return "";
       const data = JSON.parse(raw);
       return data.token || data.access_token || "";
-    } catch (e) {
+    } catch {
       return "";
     }
-  };
-
-  const parseResponseData = (json: any): any[] => {
-    if (!json) return [];
-    if (Array.isArray(json)) return json;
-    if (json.data && Array.isArray(json.data)) return json.data;
-    if (json.data?.data && Array.isArray(json.data.data)) return json.data.data;
-    if (json.results && Array.isArray(json.results)) return json.results;
-    return [];
   };
 
   const form = useForm({
@@ -176,36 +167,56 @@ export default function PageForm({
   };
 
   useEffect(() => {
-    if (defaultValues) {
-      let groupId = "", userId = "";
-      if (defaultValues.learning_group) {
-        groupId = defaultValues.learning_group.id;
-        setSelectedGroup({
-          label: `${defaultValues.learning_group.name} (${defaultValues.learning_group.code})`,
-          value: groupId
-        });
-      } else if (defaultValues.learning_group_id) {
-        groupId = typeof defaultValues.learning_group_id === 'object'
-          ? defaultValues.learning_group_id.id
-          : defaultValues.learning_group_id;
-      }
+    if (!defaultValues) return;
 
-      if (defaultValues.user) {
-        userId = defaultValues.user.id;
-        setSelectedUser({ label: `${defaultValues.user.name}`, value: userId });
-      } else if (defaultValues.user_id) {
-        userId = typeof defaultValues.user_id === 'object'
-          ? defaultValues.user_id.id
-          : defaultValues.user_id;
-      }
+    const groupId =
+      defaultValues.learning_group?.id ||
+      (typeof defaultValues.learning_group_id === "object"
+        ? defaultValues.learning_group_id.id
+        : defaultValues.learning_group_id) ||
+      "";
 
-      form.reset({
-        learning_group_id: groupId,
-        user_id: userId,
-        role_in_group: defaultValues.role_in_group || "student",
-      });
-    }
+    const userId =
+      defaultValues.user?.id ||
+      (typeof defaultValues.user_id === "object"
+        ? defaultValues.user_id.id
+        : defaultValues.user_id) ||
+      "";
+
+    form.reset({
+      learning_group_id: groupId,
+      user_id: userId,
+      role_in_group: defaultValues.role_in_group || "student",
+    });
   }, [defaultValues, form]);
+
+  useEffect(() => {
+    const init = async () => {
+      if (!defaultValues) return;
+
+      const groupId =
+        defaultValues.learning_group?.id ||
+        defaultValues.learning_group_id;
+
+      const userId =
+        defaultValues.user?.id ||
+        defaultValues.user_id;
+
+      if (groupId) {
+        const groups = await loadGroups("");
+        const foundGroup = groups.find((x) => x.value === groupId);
+        if (foundGroup) setSelectedGroup(foundGroup);
+      }
+
+      if (userId) {
+        const users = await loadUsers("");
+        const foundUser = users.find((x) => x.value === userId);
+        if (foundUser) setSelectedUser(foundUser);
+      }
+    };
+
+    init();
+  }, [defaultValues]);
 
   return (
     <SidebarInset>
@@ -247,8 +258,6 @@ export default function PageForm({
 
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-
-              {/* SELECT GROUP (ASYNC) */}
               <FormField
                 control={form.control}
                 name="learning_group_id"
@@ -275,8 +284,6 @@ export default function PageForm({
                   </FormItem>
                 )}
               />
-
-              {/* SELECT USER (ASYNC) */}
               <FormField
                 control={form.control}
                 name="user_id"

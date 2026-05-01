@@ -124,6 +124,82 @@
     color: var(--sidebar-primary-foreground) !important;
     box-shadow: 0 4px 12px rgba(124, 58, 237, 0.3);
   }
+
+  .dashboard-datepicker-popper {
+    z-index: 60 !important;
+  }
+
+  .dashboard-datepicker {
+    background: #0b0616 !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 255, 255, 0.15) !important;
+    border-radius: 0.75rem !important;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45) !important;
+    font-family: inherit !important;
+    overflow: hidden;
+  }
+
+  .dashboard-datepicker .react-datepicker__header {
+    background: #1a1030 !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
+    color: #ffffff !important;
+  }
+
+  .dashboard-datepicker .react-datepicker__current-month,
+  .dashboard-datepicker .react-datepicker__day-name,
+  .dashboard-datepicker .react-datepicker__day,
+  .dashboard-datepicker .react-datepicker__time-name {
+    color: #ffffff !important;
+  }
+
+  .dashboard-datepicker .react-datepicker__day:hover {
+    background: rgba(124, 58, 237, 0.35) !important;
+    border-radius: 0.45rem !important;
+  }
+
+  .dashboard-datepicker .react-datepicker__day--selected,
+  .dashboard-datepicker .react-datepicker__day--keyboard-selected,
+  .dashboard-datepicker .react-datepicker__day--range-start,
+  .dashboard-datepicker .react-datepicker__day--range-end {
+    background: #7c3aed !important;
+    color: #ffffff !important;
+    border-radius: 0.45rem !important;
+  }
+
+  .dashboard-datepicker .react-datepicker__day--in-range {
+    background: rgba(124, 58, 237, 0.35) !important;
+    color: #ffffff !important;
+    border-radius: 0.45rem !important;
+  }
+
+  .dashboard-datepicker .react-datepicker__day--outside-month {
+    color: rgba(255, 255, 255, 0.35) !important;
+  }
+
+  .dashboard-datepicker .react-datepicker__navigation-icon::before {
+    border-color: #ffffff !important;
+  }
+
+  .dashboard-datepicker-wrapper {
+    position: relative;
+    width: 100%;
+  }
+
+  .dashboard-datepicker-wrapper .react-datepicker__close-icon {
+    right: 0.25rem !important;
+    padding: 0 !important;
+  }
+
+  .dashboard-datepicker-wrapper .react-datepicker__close-icon::after {
+    background-color: #7c3aed !important;
+    color: #ffffff !important;
+    font-size: 12px !important;
+    height: 22px !important;
+    width: 22px !important;
+    border-radius: 9999px !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
 }
 
 /* @layer utilities {

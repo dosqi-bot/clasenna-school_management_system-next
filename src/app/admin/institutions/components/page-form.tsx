@@ -65,8 +65,6 @@ export default function PageForm({
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [previewAvatar, setPreviewAvatar] = useState("");
-
-  // Helper untuk ambil token (Sama seperti di User)
   const getSafeToken = () => {
     if (typeof window === "undefined") return "";
     try {
@@ -74,12 +72,10 @@ export default function PageForm({
       if (!raw) return "";
       const data = JSON.parse(raw);
       return data.token || data.access_token || "";
-    } catch (e) {
+    } catch {
       return "";
     }
   };
-
-  // Setup Form
   const form = useForm({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -93,8 +89,6 @@ export default function PageForm({
     },
     mode: "onChange",
   });
-
-  // --- 2. LOGIKA SUBMIT (Pakai FormData seperti User) ---
   const onSubmit = async (data: z.infer<typeof formSchema>) => {
     setLoading(true);
     try {
@@ -102,19 +96,13 @@ export default function PageForm({
       if (!token) throw new Error("Session expired. Please log in again.");
 
       const url = id ? `${apiPath}/${id}` : `${apiPath}`;
-
-      // Gunakan FormData karena ada Upload File & Backend User pakai ini
       const formData = new FormData();
-
-      // Masukkan data text/number
       formData.append("name", data.name);
       formData.append("email", data.email);
       formData.append("address", data.address);
       formData.append("latitude", String(data.latitude));
       formData.append("longitude", String(data.longitude));
       formData.append("status", data.status || "active");
-
-      // Masukkan File jika ada
       if (data.file) {
         formData.append("file", data.file);
       }
@@ -124,7 +112,6 @@ export default function PageForm({
         body: formData,
         headers: {
           Authorization: `Bearer ${token}`,
-          // Jangan set Content-Type manual untuk FormData, biar browser yang atur boundary
         },
       });
 
@@ -143,8 +130,6 @@ export default function PageForm({
       setLoading(false);
     }
   };
-
-  // Isi data form saat Edit
   useEffect(() => {
 
     if (defaultValues) {
@@ -204,8 +189,6 @@ export default function PageForm({
 
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-
-              {/* INPUT NAME */}
               <FormField
                 control={form.control}
                 name="name"
@@ -223,8 +206,6 @@ export default function PageForm({
                   </FormItem>
                 )}
               />
-
-              {/* INPUT Email */}
               <FormField
                 control={form.control}
                 name="email"
@@ -242,8 +223,6 @@ export default function PageForm({
                   </FormItem>
                 )}
               />
-
-              {/* INPUT ADDRESS */}
               <FormField
                 control={form.control}
                 name="address"
@@ -263,7 +242,6 @@ export default function PageForm({
               />
 
               <div className="grid grid-cols-2 gap-4">
-                {/* INPUT LATITUDE */}
                 <FormField
                   control={form.control}
                   name="latitude"
@@ -277,7 +255,6 @@ export default function PageForm({
                           disabled={isDetail}
                           placeholder="-6.200000"
                           {...field}
-                          // 🛠️ PERBAIKAN: Cast value secara manual agar tidak 'unknown'
                           value={field.value as number ?? ''}
                           onChange={(e) => field.onChange(e.target.value)}
                         />
@@ -286,8 +263,6 @@ export default function PageForm({
                     </FormItem>
                   )}
                 />
-
-                {/* INPUT LONGITUDE */}
                 <FormField
                   control={form.control}
                   name="longitude"
@@ -301,7 +276,6 @@ export default function PageForm({
                           disabled={isDetail}
                           placeholder="106.800000"
                           {...field}
-                          // 🛠️ PERBAIKAN: Cast value secara manual agar tidak 'unknown'
                           value={field.value as number ?? ''}
                           onChange={(e) => field.onChange(e.target.value)}
                         />
@@ -311,8 +285,6 @@ export default function PageForm({
                   )}
                 />
               </div>
-
-              {/* INPUT STATUS */}
               <FormField
                 control={form.control}
                 name="status"
@@ -333,8 +305,6 @@ export default function PageForm({
                   </FormItem>
                 )}
               />
-
-              {/* INPUT FILE UPLOAD (Hanya muncul jika bukan mode View Detail) */}
               {!isDetail && (
                 <>
                   <FormField

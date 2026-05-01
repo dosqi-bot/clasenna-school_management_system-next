@@ -19,39 +19,8 @@ import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbS
 import { PageBreadcrumb } from "@/components/dynamic-page";
 import { pageRoute, apiPath } from "../page.config";
 import AsyncSelect from "react-select/async";
+import { customSelectStyles, parseResponseData } from "@/lib/utils";
 
-// --- CUSTOM STYLES UNTUK REACT-SELECT ---
-const customStyles = {
-  control: (base: any, state: any) => ({
-    ...base,
-    backgroundColor: state.isDisabled ? "transparent" : "transparent",
-    borderColor: "var(--border)", // Mengikuti border bawaan template
-    color: "white",
-    borderRadius: "calc(var(--radius) - 2px)",
-    minHeight: "2.5rem",
-    fontSize: "0.875rem",
-    boxShadow: "none",
-    "&:hover": { borderColor: "var(--ring)" },
-  }),
-  menu: (base: any) => ({
-    ...base,
-    backgroundColor: "#0f0a1e", // Warna popover bawaan
-    border: "1px solid var(--border)",
-    zIndex: 9999,
-  }),
-  option: (base: any, state: any) => ({
-    ...base,
-    backgroundColor: state.isFocused ? "rgba(255,255,255,0.1)" : "transparent",
-    color: "white",
-    cursor: "pointer",
-    "&:active": { backgroundColor: "var(--primary)" },
-  }),
-  singleValue: (base: any) => ({ ...base, color: "white" }),
-  input: (base: any) => ({ ...base, color: "white" }),
-  placeholder: (base: any) => ({ ...base, color: "var(--muted-foreground)" }),
-};
-
-// --- SCHEMA ---
 const optionSchema = z.object({
   label: z.string().min(1, "Label is required"),
   value: z.string().min(1, "Value is required"),
@@ -81,8 +50,6 @@ const formSchema = z.object({
   quiz_questions: z.array(questionSchema),
 });
 
-// --- HELPER COMPONENTS ---
-
 function OptionsFieldArray({ nestIndex, control }: { nestIndex: number; control: Control<any> }) {
   const { fields, append, remove } = useFieldArray({
     control,
@@ -90,7 +57,6 @@ function OptionsFieldArray({ nestIndex, control }: { nestIndex: number; control:
   });
 
   return (
-    // Border menggunakan warna border bawaan agar menyatu
     <div className="space-y-2 mt-4 ml-4 border-l-2 pl-4 border-border">
       <div className="flex justify-between items-center mb-3">
         <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Options</label>
@@ -104,7 +70,6 @@ function OptionsFieldArray({ nestIndex, control }: { nestIndex: number; control:
             control={control}
             name={`quiz_questions.${nestIndex}.options.${k}.label`}
             render={({ field }) => (
-              // Menggunakan Input default tanpa class warna tambahan
               <Input {...field} placeholder="A" className="w-16 text-center" />
             )}
           />
@@ -112,7 +77,6 @@ function OptionsFieldArray({ nestIndex, control }: { nestIndex: number; control:
             control={control}
             name={`quiz_questions.${nestIndex}.options.${k}.value`}
             render={({ field }) => (
-              // Menggunakan Input default
               <Input {...field} placeholder="Answer Value" className="flex-1" />
             )}
           />
@@ -149,7 +113,6 @@ function QuestionsSection({ form, isDetail }: { form: any, isDetail?: boolean })
       </div>
 
       {fields.map((field, index) => (
-        // 👇 Card menggunakan style yang SAMA PERSIS dengan Basic Info (border p-4 rounded-lg)
         <div key={field.id} className="border p-4 rounded-lg space-y-4">
           <div className="flex justify-between items-start">
             <div className="flex items-center gap-2">
@@ -173,7 +136,6 @@ function QuestionsSection({ form, isDetail }: { form: any, isDetail?: boolean })
                 render={({ field }) => (
                   <FormItem>
                     <FormControl>
-                      {/* Textarea bersih dari class warna */}
                       <Textarea {...field} placeholder="Write the question here..." disabled={isDetail} />
                     </FormControl>
                     <FormMessage />
@@ -189,7 +151,6 @@ function QuestionsSection({ form, isDetail }: { form: any, isDetail?: boolean })
                 render={({ field }) => (
                   <FormItem>
                     <FormControl>
-                      {/* Class disamakan persis dengan class Input shadcn bawaan agar tampilannya sama */}
                       <select {...field} className="flex h-10 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" disabled={isDetail}>
                         <option value="multiple_choice" className="bg-[#0f0a1e]">Multiple Choice</option>
                         <option value="essay" className="bg-[#0f0a1e]">Essay</option>
@@ -233,8 +194,6 @@ function QuestionsSection({ form, isDetail }: { form: any, isDetail?: boolean })
     </div>
   );
 }
-
-// --- MAIN COMPONENT ---
 
 export interface Props {
   id?: string;
@@ -286,13 +245,6 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
     mode: "onChange",
   });
 
-  const parseResponseData = (json: any): any[] => {
-    if (!json) return [];
-    if (Array.isArray(json)) return json;
-    if (json.data && Array.isArray(json.data)) return json.data;
-    return [];
-  };
-
   const loadInstitutions = async (inputValue: string) => {
     const token = getSafeToken();
     if (!token) return [];
@@ -301,8 +253,17 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
       url.searchParams.append("limit", "10");
       if (inputValue) url.searchParams.append("name.ilike", inputValue);
       const res = await fetch(url.toString(), { headers: { Authorization: `Bearer ${token}` } });
-      return parseResponseData(await res.json()).map((item: any) => ({ label: item.name, value: item.id }));
-    } catch { return []; }
+      const json = await res.json();
+      const list = parseResponseData(json);
+
+      return list.map((item: any) => ({
+        label: item.name,
+        value: item.id,
+      }));
+    } catch (error) {
+      console.error("❌ Gagal load institutions:", error);
+      return [];
+    }
   };
 
   const loadGroups = async (inputValue: string) => {
@@ -310,11 +271,21 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
     if (!token) return [];
     try {
       const url = new URL(`/api/learning-groups`, window.location.origin);
-      url.searchParams.append("limit", "10");
+      url.searchParams.append("limit", "20");
       if (inputValue) url.searchParams.append("name.ilike", inputValue);
+
       const res = await fetch(url.toString(), { headers: { Authorization: `Bearer ${token}` } });
-      return parseResponseData(await res.json()).map((item: any) => ({ label: `${item.name} (${item.code})`, value: item.id }));
-    } catch { return []; }
+      const json = await res.json();
+      const list = parseResponseData(json);
+
+      return list.map((item: any) => ({
+        label: `${item.name} (${item.code || '-'})`,
+        value: item.id,
+      }));
+    } catch (error) {
+      console.error("❌ Gagal load groups:", error);
+      return [];
+    }
   };
 
   const onSubmit = async (data: z.infer<typeof formSchema>) => {
@@ -359,30 +330,62 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
   };
 
   useEffect(() => {
-    if (defaultValues) {
-      let instId = "", instLabel = "";
-      let groupId = "", groupLabel = "";
+    if (!defaultValues) return;
 
-      if (defaultValues.institution) {
-        instId = defaultValues.institution.id; instLabel = defaultValues.institution.name;
-      } else if (defaultValues.institution_id) instId = defaultValues.institution_id;
+    const instId =
+      defaultValues.institution?.id ||
+      (typeof defaultValues.institution_id === "object"
+        ? defaultValues.institution_id.id
+        : defaultValues.institution_id) ||
+      "";
 
-      if (defaultValues.learning_group) {
-        groupId = defaultValues.learning_group.id; groupLabel = defaultValues.learning_group.name;
-      } else if (defaultValues.learning_group_id) groupId = defaultValues.learning_group_id;
+    const groupId =
+      defaultValues.learning_group?.id ||
+      (typeof defaultValues.learning_group_id === "object"
+        ? defaultValues.learning_group_id.id
+        : defaultValues.learning_group_id) ||
+      "";
 
-      form.reset({
-        ...defaultValues,
-        institution_id: instId,
-        learning_group_id: groupId,
-        start_time: defaultValues.start_time ? new Date(defaultValues.start_time).toISOString().slice(0, 16) : "",
-        end_time: defaultValues.end_time ? new Date(defaultValues.end_time).toISOString().slice(0, 16) : "",
-      });
-
-      if (instId) setSelectedInst({ label: instLabel || instId, value: instId });
-      if (groupId) setSelectedGroup({ label: groupLabel || groupId, value: groupId });
-    }
+    form.reset({
+      ...defaultValues,
+      institution_id: instId,
+      learning_group_id: groupId,
+      start_time: defaultValues.start_time
+        ? new Date(defaultValues.start_time).toISOString().slice(0, 16)
+        : "",
+      end_time: defaultValues.end_time
+        ? new Date(defaultValues.end_time).toISOString().slice(0, 16)
+        : "",
+    });
   }, [defaultValues, form]);
+
+  useEffect(() => {
+    const init = async () => {
+      if (!defaultValues) return;
+
+      const instId =
+        defaultValues.institution?.id ||
+        defaultValues.institution_id;
+
+      const groupId =
+        defaultValues.learning_group?.id ||
+        defaultValues.learning_group_id;
+
+      if (instId) {
+        const insts = await loadInstitutions("");
+        const foundInst = insts.find((x) => x.value === instId);
+        if (foundInst) setSelectedInst(foundInst);
+      }
+
+      if (groupId) {
+        const groups = await loadGroups("");
+        const foundGroup = groups.find((x) => x.value === groupId);
+        if (foundGroup) setSelectedGroup(foundGroup);
+      }
+    };
+
+    init();
+  }, [defaultValues]);
 
   return (
     <SidebarInset>
@@ -424,7 +427,6 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
                     <FormItem>
                       <FormLabel>Type</FormLabel>
                       <FormControl>
-                        {/* Class select ini juga disamakan dengan input bawaan */}
                         <select {...field} className="flex h-10 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" disabled={isDetail}>
                           <option value="quiz" className="bg-[#0f0a1e]">Quiz</option>
                           <option value="midterm" className="bg-[#0f0a1e]">Midterm</option>
@@ -443,24 +445,57 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
                 )} />
 
                 <div className="grid grid-cols-2 gap-4">
-                  <FormField control={form.control} name="institution_id" render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Institution</FormLabel>
-                      <FormControl>
-                        <AsyncSelect styles={customStyles} isDisabled={isDetail} defaultOptions loadOptions={loadInstitutions} value={selectedInst} onChange={(opt: any) => { field.onChange(opt?.value); setSelectedInst(opt) }} placeholder="Select..." isClearable />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )} />
-                  <FormField control={form.control} name="learning_group_id" render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Learning Group</FormLabel>
-                      <FormControl>
-                        <AsyncSelect styles={customStyles} isDisabled={isDetail} defaultOptions loadOptions={loadGroups} value={selectedGroup} onChange={(opt: any) => { field.onChange(opt?.value); setSelectedGroup(opt) }} placeholder="Select..." isClearable />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )} />
+                  <FormField
+                    control={form.control}
+                    name="institution_id"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Institution</FormLabel>
+                        <FormControl>
+                          <AsyncSelect
+                            styles={customSelectStyles}
+                            isDisabled={isDetail}
+                            cacheOptions
+                            defaultOptions
+                            loadOptions={loadInstitutions}
+                            value={selectedInst}
+                            onChange={(opt: any) => {
+                              field.onChange(opt?.value);
+                              setSelectedInst(opt)
+                            }}
+                            placeholder="Search Institution..."
+                            isClearable
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )} />
+                  <FormField
+                    control={form.control}
+                    name="learning_group_id"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Learning Group</FormLabel>
+                        <FormControl>
+                          <AsyncSelect
+                            styles={customSelectStyles}
+                            isDisabled={isDetail}
+                            cacheOptions
+                            defaultOptions
+                            loadOptions={loadGroups}
+                            value={selectedGroup}
+                            onChange={(option: any) => {
+                              field.onChange(option?.value || "");
+                              setSelectedGroup(option);
+                            }}
+                            placeholder="Search Learning Group..."
+                            isClearable
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
                 </div>
               </div>
 
@@ -510,7 +545,14 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
               <QuestionsSection form={form} isDetail={isDetail} />
 
               <div className="flex justify-end gap-3">
-                <Button type="button" variant="outline" onClick={() => router.push(pageRoute.list)}>Back</Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => router.push(redirect ?? pageRoute.list)}
+                  className="border-[#581c87] bg-transparent text-white hover:bg-[#2e1065] hover:text-white"
+                >
+                  Back
+                </Button>
                 {!isDetail && <Button type="submit" disabled={loading}>{loading ? <Loader2Icon className="animate-spin mr-2" /> : "Save Quiz"}</Button>}
               </div>
             </form>

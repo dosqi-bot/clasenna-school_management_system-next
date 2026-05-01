@@ -30,7 +30,7 @@ export const columnFormats: DefaultColumnFormat[] = [
     title: "Description",
     type: "text",
     sortable: true,
-    textClassName: "mx-3 text-left text-xs text-gray-500 truncate max-w-xs",
+    textClassName: "mx-3 text-left truncate max-w-xs",
   },
 ];
 

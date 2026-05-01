@@ -7,7 +7,7 @@ import { SidebarProvider } from "@/components/ui/sidebar";
 import { DynamicPage } from "@/components/dynamic-page";
 import { getSidebar } from "../page.config";
 import {
-  apiPath, // "/api/users"
+  apiPath,
   pageRoute,
   columnFormats as baseColumns,
   breadcrumb,
@@ -38,9 +38,6 @@ import { toast } from "sonner";
 import { DefaultColumnFormat } from "@/components/dynamic-table";
 import { hasPermission } from "@/lib/permission/check";
 
-// 1. IMPORT KOMPONEN FILTER
-import { InstitutionFilter } from "@/components/institution-filter";
-
 export default function Page() {
   const pathname = usePathname();
   const router = useRouter();
@@ -48,50 +45,27 @@ export default function Page() {
   const [sidebar, setSidebar] = useState<any>(null);
   const [showConfirm, setShowConfirm] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [user, setUser] = useState({});
-
-  // 2. STATE PILIHAN SUPER ADMIN
-  const [selectedInstitutionId, setSelectedInstitutionId] = useState<string | null>(null);
-
 
   const handleDelete = async () => {
-    if (!selectedId) return;
     try {
-      const userRaw = localStorage.getItem("user_data") || "{}";
-      const userData = JSON.parse(userRaw);
-      const token = userData.token || userData.access_token || "";
+      const tokenRaw = localStorage.getItem("user_data");
+      const token = tokenRaw ? JSON.parse(tokenRaw).token : "";
 
       const res = await fetch(`${apiPath}/${selectedId}`, {
         method: "DELETE",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`
-        },
+        headers: { Authorization: `Bearer ${token}` },
       });
 
-      if (res.status === 401) {
-        throw new Error("Sesi habis. Coba login ulang.");
-      }
       if (!res.ok) throw new Error("Failed to delete");
-
-      const json = await res.json();
-      toast.success(json.message || "Berhasil dihapus");
-      setTimeout(() => {
-        window.location.reload();
-      }, 1500);
-    } catch (err: any) {
-      toast.error("Gagal menghapus", { description: err.message });
-    } finally {
-      setShowConfirm(false);
-      setSelectedId(null);
+      toast.success("User deleted successfully");
+      window.location.reload();
+    } catch (error) {
+      toast.error("Error deleting user");
     }
   };
 
-  // --- LOGIKA VIEW ACTION (DIPULIHKAN & WAJIB RETURN JSX) ---
   const viewAction = (id: string) => {
     const modelName = apiPath.split("/").pop();
-
-    // 👇 PENTING: Fungsi ini HARUS return JSX (...)
     return (
       <>
         <DropdownMenu>
@@ -166,42 +140,26 @@ export default function Page() {
     const userRaw = localStorage.getItem("user_data") || "{}";
     const userData = JSON.parse(userRaw);
     const sidebarData = getSidebar(pathname, userData);
-    setUser(userData);
     setSidebar(sidebarData);
-    setSelectedInstitutionId(userData.institution.id || null);
-    console.log("User Data:", userData);
   }, [pathname]);
 
   if (!sidebar) return null;
 
-  // 3. LOGIKA API PATH DINAMIS
-  const dynamicApiPath = selectedInstitutionId
-    ? `${apiPath}?institution_id=${selectedInstitutionId}`
-    : apiPath;
-
   return (
     <SidebarProvider>
       <AppSidebar sidebar={sidebar} />
-
-      {/* 4. WRAPPER FILTER */}
-      <div className="flex flex-col w-full">
-
-        <DynamicPage
-          title={title}
-          breadcrumb={breadcrumb}
-          filterFields={filterFields}
-          columnFormats={columnFormats}
-
-          // 5. API PATH
-          apiPath={dynamicApiPath}
-
-          pageRoute={pageRoute}
-          showAddAction={true}
-          showExportAction={false}
-          showImportAction={false}
-          queryWithTenandID={false}
-        />
-      </div>
+      <DynamicPage
+        title={title}
+        breadcrumb={breadcrumb}
+        filterFields={filterFields}
+        columnFormats={columnFormats}
+        apiPath={apiPath}
+        pageRoute={pageRoute}
+        showAddAction={true}
+        showExportAction={false}
+        showImportAction={false}
+        queryWithTenandID={false}
+      />
     </SidebarProvider>
   );
 }

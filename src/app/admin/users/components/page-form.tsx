@@ -29,7 +29,7 @@ import {
 import { PageBreadcrumb } from "@/components/dynamic-page";
 import { pageRoute, title } from "../page.config";
 import AsyncSelect from "react-select/async";
-import { customSelectStyles } from "@/lib/utils";
+import { customSelectStyles, parseResponseData } from "@/lib/utils";
 import Select from "react-select";
 
 const getSafeToken = () => {
@@ -45,21 +45,10 @@ const getSafeToken = () => {
   }
 };
 
-const parseResponseData = (json: any): any[] => {
-  if (!json) return [];
-  if (Array.isArray(json)) return json;
-  if (json.data && Array.isArray(json.data)) return json.data;
-  if (json.data?.data && Array.isArray(json.data.data)) return json.data.data;
-  if (json.results && Array.isArray(json.results)) return json.results;
-  return [];
-};
-
 const getFormSchema = (isEdit: boolean) =>
   z
     .object({
-      // 1. TAMBAHKAN VALIDASI INSTITUTION ID
       institution_id: z.string().min(1, "Institution is required"),
-
       name: z.string().min(1, "Name is required"),
       email: z.string().email("Invalid email"),
       context_type: z.string().min(1, "Context type is required"),
@@ -127,7 +116,7 @@ export default function PageForm({
   const form = useForm<z.infer<typeof schema>>({
     resolver: zodResolver(schema),
     defaultValues: {
-      institution_id: "", // Default kosong
+      institution_id: "",
       name: "",
       email: "",
       context_type: "",
@@ -200,18 +189,13 @@ export default function PageForm({
       const url = id ? `/api/users/${id}` : `/api/users`;
 
       const formData = new FormData();
-
-      // Append semua data text
       Object.entries(cleanData).forEach(([key, value]) => {
         if (key === "password" && (value === "" || value === undefined)) return;
         if (value !== undefined && value !== null) {
           formData.append(key, value as any);
         }
       });
-
-      // 4. PASTIKAN INSTITUTION ID MASUK KE FORMDATA
       if (data.institution_id) {
-        // Hapus dulu kalau ada duplikat (opsional, untuk safety)
         formData.delete('institution_id');
         formData.append('institution_id', data.institution_id);
       }
@@ -238,47 +222,61 @@ export default function PageForm({
     }
   };
 
-  // --- 5. PREFILL DATA SAAT EDIT ---
   useEffect(() => {
+    if (!defaultValues) return;
 
-    if (defaultValues) {
-      const roleId = defaultValues.role_id || defaultValues.role?.id || "";
-      setPreviewAvatar(defaultValues.avatar_url ?? "");
+    const roleId = defaultValues.role_id || defaultValues.role?.id || "";
+    const instId =
+      defaultValues.institution?.id ||
+      (typeof defaultValues.institution_id === "object"
+        ? defaultValues.institution_id.id
+        : defaultValues.institution_id) ||
+      "";
 
-      // Logic Extract Institution ID & Label
-      let instId = "";
-      let instLabel = "";
-      if (defaultValues.institution) {
-        instId = defaultValues.institution.id;
-        instLabel = defaultValues.institution.name;
-      } else if (defaultValues.institution_id) {
-        instId = typeof defaultValues.institution_id === 'object'
-          ? defaultValues.institution_id.id
-          : defaultValues.institution_id;
-        instLabel = instId; // Fallback jika nama tidak ada
-      }
+    setPreviewAvatar(defaultValues.avatar_url ?? "");
 
-      // Update Form
-      form.reset({
-        institution_id: instId, // Set Institution ID
-        name: defaultValues.name || "",
-        email: defaultValues.email || "",
-        context_type: defaultValues.context_type || "",
-        context_code: defaultValues.context_code || "",
-        status: defaultValues.status || "active",
-        position: defaultValues.position || "",
-        password: "",
-        repassword: "",
-        role: roleId,
-        file: undefined,
-      });
+    form.reset({
+      institution_id: instId,
+      name: defaultValues.name || "",
+      email: defaultValues.email || "",
+      context_type: defaultValues.context_type || "",
+      context_code: defaultValues.context_code || "",
+      status: defaultValues.status || "active",
+      position: defaultValues.position || "",
+      password: "",
+      repassword: "",
+      role: roleId,
+      file: undefined,
+    });
+  }, [defaultValues, form]);
 
-      // Update State Label Select
+  useEffect(() => {
+    const init = async () => {
+      if (!defaultValues) return;
+
+      const instId =
+        defaultValues.institution?.id ||
+        defaultValues.institution_id;
+
+      const roleId =
+        defaultValues.role_id ||
+        defaultValues.role?.id;
+
       if (instId) {
-        setSelectedInstitution({ label: instLabel, value: instId });
+        const options = await loadInstitutions("");
+        const found = options.find((opt) => opt.value === instId);
+        if (found) setSelectedInstitution(found);
       }
-    }
-  }, [defaultValues, roleOptions, form]);
+
+      if (roleId) {
+        const options = await loadRoles("");
+        const found = options.find((opt) => opt.value === roleId);
+        if (found) setSelectedRole(found);
+      }
+    };
+
+    init();
+  }, [defaultValues]);
 
   return (
     <SidebarInset>
@@ -320,8 +318,6 @@ export default function PageForm({
 
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-
-              {/* --- 6. INPUT INSTITUTION (ASYNC SELECT) --- */}
               <FormField
                 control={form.control}
                 name="institution_id"
@@ -445,7 +441,7 @@ export default function PageForm({
                         isDisabled={isDetail}
                         cacheOptions
                         defaultOptions
-                        loadOptions={loadRoles} // 👈 UBAH BAGIAN INI MENJADI loadRoles
+                        loadOptions={loadRoles}
                         value={selectedRole}
                         onChange={(option: any) => {
                           field.onChange(option?.value || "");

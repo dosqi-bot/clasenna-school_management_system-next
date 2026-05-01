@@ -24,7 +24,6 @@ export default function DetailFormPage() {
       fetch(`${apiPath}/${slug}`, { headers: { Authorization: `Bearer ${token}` } })
         .then(res => res.json())
         .then(json => {
-          // Handle struktur data yang mungkin nested
           const data = json.data || json;
           setDataInput(data);
         })

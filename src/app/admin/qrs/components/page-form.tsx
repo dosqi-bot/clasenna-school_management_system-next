@@ -20,7 +20,7 @@ import { PageBreadcrumb } from "@/components/dynamic-page";
 import { pageRoute, apiPath } from "../page.config";
 import Select from "react-select";
 import AsyncSelect from "react-select/async";
-import { customSelectStyles } from "@/lib/utils";
+import { customSelectStyles, parseResponseData } from "@/lib/utils";
 
 const formSchema = z.object({
   learning_group_id: z.string().min(1, "Learning Group is required"),
@@ -57,18 +57,9 @@ export default function PageForm({ id, defaultValues, isDetail, breadcrumb }: Pr
       if (!raw) return "";
       const data = JSON.parse(raw);
       return data.token || data.access_token || "";
-    } catch (e) {
+    } catch {
       return "";
     }
-  };
-
-  const parseResponseData = (json: any): any[] => {
-    if (!json) return [];
-    if (Array.isArray(json)) return json;
-    if (json.data && Array.isArray(json.data)) return json.data;
-    if (json.data?.data && Array.isArray(json.data.data)) return json.data.data;
-    if (json.results && Array.isArray(json.results)) return json.results;
-    return [];
   };
 
   const form = useForm({
@@ -106,44 +97,6 @@ export default function PageForm({ id, defaultValues, isDetail, breadcrumb }: Pr
       return [];
     }
   };
-
-
-  useEffect(() => {
-    if (defaultValues) {
-      const formatDateTime = (dateStr: string) => {
-        if (!dateStr) return "";
-        return new Date(dateStr).toISOString().slice(0, 16);
-      };
-
-      let lgId = "";
-      let lgLabel = "";
-
-      if (defaultValues.learning_group) {
-        lgId = defaultValues.learning_group.id;
-        lgLabel = defaultValues.learning_group.name;
-      } else if (defaultValues.learning_group_id) {
-        lgId = typeof defaultValues.learning_group_id === 'object'
-          ? defaultValues.learning_group_id.id
-          : defaultValues.learning_group_id;
-        lgLabel = lgId;
-      }
-
-      form.reset({
-        learning_group_id: lgId,
-        type: defaultValues.type,
-        late_tolerance_minutes: defaultValues.late_tolerance_minutes,
-        require_near_school: defaultValues.require_near_school,
-        start_time: formatDateTime(defaultValues.start_time),
-        end_time: formatDateTime(defaultValues.end_time),
-        expires_at: formatDateTime(defaultValues.expires_at),
-      });
-
-
-      if (lgId) {
-        setSelectedLearningGroup({ label: lgLabel, value: lgId });
-      }
-    }
-  }, [defaultValues, form]);
 
   const onSubmit = async (data: z.infer<typeof formSchema>) => {
     setLoading(true);
@@ -187,7 +140,7 @@ export default function PageForm({ id, defaultValues, isDetail, breadcrumb }: Pr
         throw new Error(detailError || "Gagal menyimpan data");
       }
 
-      toast.success(id ? "Barcode updated" : "Barcode created");
+      toast.success(id ? "QR updated" : "QR created");
       router.push(pageRoute.list);
     } catch (err: any) {
       console.error("Submit Error:", err);
@@ -196,6 +149,50 @@ export default function PageForm({ id, defaultValues, isDetail, breadcrumb }: Pr
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (!defaultValues) return;
+
+    const formatDateTime = (dateStr: string) => {
+      if (!dateStr) return "";
+      return new Date(dateStr).toISOString().slice(0, 16);
+    };
+
+    const lgId =
+      defaultValues.learning_group?.id ||
+      (typeof defaultValues.learning_group_id === "object"
+        ? defaultValues.learning_group_id.id
+        : defaultValues.learning_group_id) ||
+      "";
+
+    form.reset({
+      learning_group_id: lgId,
+      type: defaultValues.type,
+      late_tolerance_minutes: defaultValues.late_tolerance_minutes,
+      require_near_school: defaultValues.require_near_school,
+      start_time: formatDateTime(defaultValues.start_time),
+      end_time: formatDateTime(defaultValues.end_time),
+      expires_at: formatDateTime(defaultValues.expires_at),
+    });
+  }, [defaultValues, form]);
+
+  useEffect(() => {
+    const init = async () => {
+      if (!defaultValues) return;
+
+      const lgId =
+        defaultValues.learning_group?.id ||
+        defaultValues.learning_group_id;
+
+      if (lgId) {
+        const options = await loadLearningGroups("");
+        const found = options.find((opt) => opt.value === lgId);
+        if (found) setSelectedLearningGroup(found);
+      }
+    };
+
+    init();
+  }, [defaultValues]);
 
   return (
     <SidebarInset>
@@ -227,14 +224,13 @@ export default function PageForm({ id, defaultValues, isDetail, breadcrumb }: Pr
       <main className="w-full px-6 py-8">
         <div className="max-w-2xl mx-auto space-y-6">
           <h1 className="text-2xl font-bold text-white">
-            {id ? (isDetail ? "Detail Barcode" : "Edit Barcode") : "Create Barcode"}
+            {id ? (isDetail ? "Detail QR" : "Edit QR") : "Create QR"}
           </h1>
 
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
 
               <div className="grid grid-cols-2 gap-4">
-                {/* --- SELECT TYPE --- */}
                 <FormField control={form.control as any} name="type" render={({ field }) => (
                   <FormItem>
                     <FormLabel>Type</FormLabel>
@@ -253,8 +249,6 @@ export default function PageForm({ id, defaultValues, isDetail, breadcrumb }: Pr
                     <FormMessage />
                   </FormItem>
                 )} />
-
-                {/* --- SELECT LEARNING GROUP --- */}
                 <FormField control={form.control as any} name="learning_group_id" render={({ field }) => (
                   <FormItem>
                     <FormLabel>Learning Group</FormLabel>
@@ -279,8 +273,6 @@ export default function PageForm({ id, defaultValues, isDetail, breadcrumb }: Pr
                   </FormItem>
                 )} />
               </div>
-
-              {/* --- DATE TIME SECTION --- */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 border border-[#FFFFFF26] p-4 rounded-lg bg-transparent">
                 <FormField control={form.control as any} name="start_time" render={({ field }) => (
                   <FormItem>

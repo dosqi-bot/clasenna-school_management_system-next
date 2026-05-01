@@ -16,15 +16,11 @@ export default function DetailPage() {
   const [sidebar, setSidebar] = useState<any>(null);
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-
-  // 1. Setup Sidebar
   useEffect(() => {
     const userRaw = localStorage.getItem("user_data") || "{}";
     const userData = JSON.parse(userRaw);
     setSidebar(getSidebar(apiPath, userData));
   }, []);
-
-  // 2. Fetch Data Detail
   useEffect(() => {
     if (!id) return;
     const fetchData = async () => {

@@ -14,8 +14,6 @@ export async function GET(req: Request) {
     if (!baseUrl) {
       return NextResponse.json({ message: "Server configuration error" }, { status: 500 });
     }
-
-    // Panggil Endpoint Backend untuk Institutions
     const response = await fetch(`${baseUrl}/institutions${searchParams}`, {
       method: "GET",
       headers: {
@@ -32,15 +30,13 @@ export async function GET(req: Request) {
     }
 
     return NextResponse.json(json);
-  } catch (err: any) {
-    return NextResponse.json({ message: err.message }, { status: 500 });
+  } catch (err: unknown) {
+    return NextResponse.json({ message: err instanceof Error ? err.message : "Internal server error" }, { status: 500 });
   }
 }
 
 export async function POST(req: Request) {
   try {
-    // Institution biasanya pakai FormData jika ada logo, atau JSON jika text saja.
-    // Kode ini support FormData (file upload)
     const formData = await req.formData();
     const authHeader = req.headers.get("Authorization");
     const baseUrl = process.env.NEXT_PUBLIC_API_URL;
@@ -56,7 +52,7 @@ export async function POST(req: Request) {
     let json;
     try {
       json = await response.json();
-    } catch (e) {
+    } catch {
       json = { error: "Invalid backend response" };
     }
 
@@ -65,7 +61,7 @@ export async function POST(req: Request) {
     }
 
     return NextResponse.json(json);
-  } catch (err: any) {
-    return NextResponse.json({ message: err.message }, { status: 500 });
+  } catch (err: unknown) {
+    return NextResponse.json({ message: err instanceof Error ? err.message : "Internal server error" }, { status: 500 });
   }
 }

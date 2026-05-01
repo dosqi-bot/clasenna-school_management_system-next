@@ -51,11 +51,11 @@ export const columnFormats: DefaultColumnFormat[] = [
     textClassName: "text-left",
     formatter: (value: string) => {
       let color = "bg-gray-100 text-gray-800";
-      if (value === "active") color = "bg-green-50 text-green-500";
-      if (value === "inactive") color = "bg-red-50 text-red-500";
-      if (value === "expired") color = "bg-yellow-50 text-yellow-500";
+      if (value === "active") color = "bg-green-50 text-green-600";
+      if (value === "inactive") color = "bg-red-50 text-red-600";
+      if (value === "expired") color = "bg-yellow-50 text-yellow-600";
       if (!value) return "-";
-      return <span className={`px-2 py-1 rounded-full text-xs font-medium capitalize ${color}`}>{value}</span>
+      return <span className={`px-3 py-1 rounded-full text-xs font-medium capitalize ${color}`}>{value}</span>
     }
   },
   {
@@ -63,7 +63,7 @@ export const columnFormats: DefaultColumnFormat[] = [
     title: "Created At",
     type: "date",
     sortable: true,
-    textClassName: "mx-3 text-left",
+    textClassName: "text-left",
   },
 ];
 

@@ -34,21 +34,13 @@ export function NavMain({
   }[]
 }) {
   const pathname = usePathname()
-
-  // Fungsi helper untuk cek URL aktif (termasuk sub-halaman)
-  // Contoh: menu "/admin/institutions" tetap aktif saat buka "/admin/institutions/add"
   function isLinkActive(href: string) {
     if (!href || href === "#") return false
-
-    // Normalisasi: hilangkan trailing slash
     const cleanPath = pathname.replace(/\/$/, "")
     const cleanHref = href.replace(/\/$/, "")
 
     return cleanPath === cleanHref || cleanPath.startsWith(`${cleanHref}/`)
   }
-
-  // --- STYLE KHUSUS: Paksa Warna Ungu ---
-  // Gunakan '!' (important) agar tidak tertimpa style default sidebar
   const activeStyle = "!bg-purple-600 !text-white hover:!bg-purple-700 hover:!text-white"
 
   return (
@@ -56,26 +48,17 @@ export function NavMain({
       <SidebarGroupLabel>Platform</SidebarGroupLabel>
       <SidebarMenu>
         {items.map((item) => {
-          // Cek apakah item ini aktif
           const isActive = isLinkActive(item.url)
-
-          // Cek apakah punya sub-menu
           const hasSubItems = item.items && item.items.length > 0
-
-          // Cek apakah salah satu anaknya aktif (untuk auto-open dropdown)
           const isChildActive = hasSubItems
             ? item.items?.some((sub) => isLinkActive(sub.url))
             : false
-
-          // 1. RENDER ITEM TUNGGAL (Tanpa Dropdown)
           if (!hasSubItems) {
             return (
               <SidebarMenuItem key={item.title}>
                 <SidebarMenuButton
                   asChild
                   tooltip={item.title}
-                  // Kita pasang isActive agar shadcn tau statenya, 
-                  // tapi kita juga pasang className manual untuk warnanya.
                   isActive={isActive}
                   className={cn(isActive && activeStyle)}
                 >
@@ -87,8 +70,6 @@ export function NavMain({
               </SidebarMenuItem>
             )
           }
-
-          // 2. RENDER ITEM DENGAN DROPDOWN
           return (
             <Collapsible
               key={item.title}

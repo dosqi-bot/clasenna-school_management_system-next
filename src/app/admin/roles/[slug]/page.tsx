@@ -16,23 +16,17 @@ export default function DetailPage() {
   const [sidebar, setSidebar] = useState<any>(null);
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-
-  // 1. Setup Sidebar
   useEffect(() => {
     const userRaw = localStorage.getItem("user_data") || "{}";
     const userData = JSON.parse(userRaw);
     setSidebar(getSidebar(apiPath, userData));
   }, []);
-
-  // 2. Fetch Data Role Detail
   useEffect(() => {
     if (!id) return;
     const fetchData = async () => {
       try {
         const tokenRaw = localStorage.getItem("user_data");
         const token = tokenRaw ? JSON.parse(tokenRaw).token : "";
-
-        // Fetch ke API Role Detail
         const res = await fetch(`${apiPath}/${id}`, {
           headers: { Authorization: `Bearer ${token}` }
         });

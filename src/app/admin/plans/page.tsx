@@ -36,6 +36,7 @@ import { Button } from "@/components/ui/button";
 import { MoreHorizontal } from "lucide-react";
 import { toast } from "sonner";
 import { DefaultColumnFormat } from "@/components/dynamic-table";
+import { hasPermission } from "@/lib/permission/check";
 
 export default function Page() {
   const pathname = usePathname();
@@ -46,77 +47,81 @@ export default function Page() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const handleDelete = async () => {
-    if (!selectedId) return;
     try {
-      const userRaw = localStorage.getItem("user_data") || "{}";
-      const userData = JSON.parse(userRaw);
-      const token = userData.token || userData.access_token || "";
+      const tokenRaw = localStorage.getItem("user_data");
+      const token = tokenRaw ? JSON.parse(tokenRaw).token : "";
 
       const res = await fetch(`${apiPath}/${selectedId}`, {
         method: "DELETE",
         headers: { Authorization: `Bearer ${token}` },
       });
 
-      if (!res.ok) throw new Error("Gagal menghapus data");
-
-      toast.success("Data Plan berhasil dihapus");
-      setTimeout(() => {
-        window.location.reload();
-      }, 1500);
-    } catch (err: any) {
-      toast.error("Gagal menghapus!", { description: err.message });
-    } finally {
-      setShowConfirm(false);
-      setSelectedId(null);
+      if (!res.ok) throw new Error("Failed to delete");
+      toast.success("Plan deleted successfully");
+      window.location.reload();
+    } catch (error) {
+      toast.error("Error deleting plan");
     }
   };
 
-  const viewAction = (id: string) => (
-    <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" className="h-8 w-8 p-0">
-            <span className="sr-only">Open menu</span>
-            <MoreHorizontal />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuLabel>Actions</DropdownMenuLabel>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={() => router.push(pageRoute.details(id))}>
-            View Data
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => router.push(pageRoute.edit(id))}>
-            Edit Data
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            onClick={() => {
-              setSelectedId(id);
-              setShowConfirm(true);
-            }}
-            className="text-red-600 focus:text-red-600"
-          >
-            Delete Data
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+  const viewAction = (id: string) => {
+    const modelName = apiPath.split("/").pop();
+    return (
+      <>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" className="h-8 w-8 p-0">
+              <span className="sr-only">Open menu</span>
+              <MoreHorizontal className="h-4 w-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuLabel>Actions</DropdownMenuLabel>
+            <DropdownMenuSeparator />
 
-      <AlertDialog open={showConfirm} onOpenChange={setShowConfirm}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This action cannot be undone. This will permanently delete the plan.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} className="bg-red-600 hover:bg-red-700">Delete</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </>
-  );
+            {hasPermission(`${modelName}:get-by-id`) && (
+              <DropdownMenuItem onClick={() => router.push(pageRoute.details(id))}>
+                View Data
+              </DropdownMenuItem>
+            )}
+            {hasPermission(`${modelName}:update`) && (
+              <DropdownMenuItem onClick={() => router.push(pageRoute.edit(id))}>
+                Edit Data
+              </DropdownMenuItem>
+            )}
+            {hasPermission(`${modelName}:delete`) && (
+              <DropdownMenuItem
+                onClick={() => {
+                  setSelectedId(id);
+                  setShowConfirm(true);
+                }}
+                className="text-red-600 focus:text-red-600"
+              >
+                Delete Data
+              </DropdownMenuItem>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
+
+        <AlertDialog open={showConfirm} onOpenChange={setShowConfirm}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+              <AlertDialogDescription>
+                This action cannot be undone. This will permanently delete the data.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction onClick={handleDelete} className="bg-red-600 hover:bg-red-700">
+                Delete
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </>
+    );
+  };
 
   const columnFormats: DefaultColumnFormat[] = [
     ...baseColumns,
@@ -126,6 +131,7 @@ export default function Page() {
       type: "html",
       sortable: false,
       textClassName: "text-center",
+
       formatter: (_value: any, original: any) => viewAction(original.id),
     },
   ];

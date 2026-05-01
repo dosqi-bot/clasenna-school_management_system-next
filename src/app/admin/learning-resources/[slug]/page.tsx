@@ -5,12 +5,8 @@ import { useParams } from "next/navigation";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
 import { Loader2 } from "lucide-react";
-
-// Import dari folder parent (admin/learning-resources)
 import PageForm from "../components/page-form";
 import { apiPath, breadcrumb, pageRoute, title } from "../page.config";
-
-// Import dari folder admin root
 import { getSidebar } from "../../page.config";
 
 export default function DetailPage() {
@@ -20,15 +16,11 @@ export default function DetailPage() {
     const [sidebar, setSidebar] = useState<any>(null);
     const [data, setData] = useState<any>(null);
     const [loading, setLoading] = useState(true);
-
-    // 1. Setup Sidebar
     useEffect(() => {
         const userRaw = localStorage.getItem("user_data") || "{}";
         const userData = JSON.parse(userRaw);
         setSidebar(getSidebar(apiPath, userData));
     }, []);
-
-    // 2. Fetch Data Detail
     useEffect(() => {
         if (!id) return;
         const fetchData = async () => {

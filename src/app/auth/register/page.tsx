@@ -4,7 +4,6 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { RegisterForm } from "./components/register-form";
-import { registerHandler } from "./handler";
 
 export default function Page() {
   const router = useRouter();
@@ -23,12 +22,20 @@ export default function Page() {
     try {
       if (password !== repassword) throw new Error("Passwords do not match");
 
-      await registerHandler({ email, name, tenant, password });
+      const res = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, name, tenant, password }),
+      });
+
+      const result = await res.json();
+      if (!res.ok) throw new Error(result?.message || "Something went wrong.");
 
       toast.success("Registration successful!");
       router.push("/auth/login");
-    } catch (err: any) {
-      toast.error("Registration unsuccessful!", { description: err.message });
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Registration failed";
+      toast.error("Registration unsuccessful!", { description: message });
     } finally {
       setLoading(false);
     }

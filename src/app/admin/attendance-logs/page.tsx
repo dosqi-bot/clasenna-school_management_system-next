@@ -23,85 +23,44 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
-// 👇 Ganti icon Trash2 jadi Archive
-import { MoreHorizontal, Pencil, Archive } from "lucide-react";
+import { MoreHorizontal } from "lucide-react";
 import { DefaultColumnFormat } from "@/components/dynamic-table";
 import { toast } from "sonner";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { hasPermission } from "@/lib/permission/check";
 
 export default function Page() {
   const pathname = usePathname();
   const router = useRouter();
+
   const [sidebar, setSidebar] = useState<any>(null);
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  const [selectedInstitutionId, setSelectedInstitutionId] = useState<string | null>(null);
-
-  useEffect(() => {
-    const userRaw = localStorage.getItem("user_data") || "{}";
-    const userData = JSON.parse(userRaw);
-    setSidebar(getSidebar(pathname, userData));
-    setSelectedInstitutionId(userData.institution.id || null);
-  }, [pathname]);
-
-  // 👇 FUNGSI ARSIP (Pengganti Delete)
-  const handleArchive = async (id: string) => {
-    // Konfirmasi yang lebih lembut (Arsip, bukan Hapus)
-    if (!confirm("Arsipkan data ini? Data tidak akan dihapus permanen.")) return;
-
+  const handleDelete = async () => {
     try {
       const tokenRaw = localStorage.getItem("user_data");
       const token = tokenRaw ? JSON.parse(tokenRaw).token : "";
 
-      // Menggunakan Method PUT untuk Update Status
-      const res = await fetch(`${apiPath}/${id}`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`
-        },
-        // 👇 Payload: Sesuaikan dengan kolom di database Backend Anda
-        // Jika kolomnya 'is_archived', ganti jadi { is_archived: true }
-        // Jika kolomnya 'status', ganti jadi { status: 'archived' }
-        body: JSON.stringify({ status: "archived" }),
+      const res = await fetch(`${apiPath}/${selectedId}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
       });
 
-      if (!res.ok) throw new Error("Gagal mengarsipkan data");
-
-      toast.success("Berhasil diarsipkan");
+      if (!res.ok) throw new Error("Failed to delete");
+      toast.success("Attendance log deleted successfully");
       window.location.reload();
     } catch (error) {
-      toast.error("Gagal melakukan arsip");
-      console.error(error);
+      toast.error("Error deleting attendance log");
     }
   };
 
-  const actionColumn: DefaultColumnFormat = {
-    key: "actions",
-    title: "Actions",
-    type: "html",
-    sortable: false,
-    textClassName: "text-center",
-    formatter: (_value: any, row: any) => (
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" className="h-8 w-8 p-0"><MoreHorizontal className="h-4 w-4" /></Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuLabel>Actions</DropdownMenuLabel>
-          <DropdownMenuSeparator />
-
-          <DropdownMenuItem onClick={() => router.push(pageRoute.edit(row.id))}>
-            <Pencil className="mr-2 h-4 w-4" /> Edit
-          </DropdownMenuItem>
-
-          {/* 👇 Tombol Arsip (Warna Orange/Kuning, bukan Merah) */}
-          <DropdownMenuItem onClick={() => handleArchive(row.id)} className="text-orange-600 focus:text-orange-600">
-            <Archive className="mr-2 h-4 w-4" /> Archive
-          </DropdownMenuItem>
-
-        </DropdownMenuContent>
-      </DropdownMenu>
-    ),
-  };
+  useEffect(() => {
+    const userRaw = localStorage.getItem("user_data") || "{}";
+    const userData = JSON.parse(userRaw);
+    const sidebarData = getSidebar(pathname, userData);
+    setSidebar(sidebarData);
+  }, [pathname]);
 
   if (!sidebar) return null;
 
@@ -112,10 +71,12 @@ export default function Page() {
         title={title}
         breadcrumb={breadcrumb}
         filterFields={filterFields}
-        columnFormats={[...baseColumns]}
+        columnFormats={baseColumns}
         apiPath={apiPath}
         pageRoute={pageRoute}
         showAddAction={false}
+        showExportAction={true}
+        showImportAction={false}
         queryWithTenandID={false}
       />
     </SidebarProvider>

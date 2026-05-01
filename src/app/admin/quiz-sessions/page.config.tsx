@@ -1,7 +1,7 @@
 import { FilterField } from "@/components/dynamic-filter";
 import { DefaultColumnFormat } from "@/components/dynamic-table";
 
-export const title = "Session Monitoring";
+export const title = "Quiz Session";
 export const apiPath = "/api/quiz-sessions";
 const uiPath = "/admin/quiz-sessions";
 
@@ -9,30 +9,30 @@ export const breadcrumb = [{ name: "Quiz Sessions", href: uiPath }];
 
 export const pageRoute = {
   list: uiPath,
-  add: "#", // Tidak ada add
-  edit: (id: string) => `${uiPath}/${id}`, // Redirect ke detail
+  add: "#",
+  edit: (id: string) => `${uiPath}/${id}`,
   details: (id: string) => `${uiPath}/${id}`,
 };
 
 export const columnFormats: DefaultColumnFormat[] = [
   {
-    key: "user_name", // Virtual Key
+    key: "user_name",
     title: "Student Name",
     type: "text",
     sortable: false,
     textClassName: "mx-3 text-left font-medium",
-    formatter: (_val: any, row: any) => row.user?.name || "-",
+    formatter: (_val: any, row: any) => row.user_name || "-",
   },
   {
-    key: "quiz_title", // Virtual Key
+    key: "quiz_title",
     title: "Quiz Title",
     type: "text",
     sortable: false,
     textClassName: "mx-3 text-left text-xs",
-    formatter: (_val: any, row: any) => row.quiz?.title || "-",
+    formatter: (_val: any, row: any) => row.quiz_title || "-",
   },
   {
-    key: "started_at",
+    key: "start_time",
     title: "Started At",
     type: "date",
     sortable: true,
@@ -40,31 +40,39 @@ export const columnFormats: DefaultColumnFormat[] = [
     formatter: (val: string) => val ? new Date(val).toLocaleString('id-ID') : "-",
   },
   {
-    key: "finished_at",
-    title: "Status", // Kita gunakan kolom finished_at untuk deteksi status
-    type: "text",
+    key: "end_time",
+    title: "Ended At",
+    type: "date",
     sortable: true,
-    textClassName: "mx-3 text-center",
-    formatter: (val: string | null) => {
-      if (val) {
-        return <span className="bg-green-100 text-green-700 px-2 py-1 rounded-full text-[10px] font-bold uppercase">Finished</span>;
-      }
-      return <span className="bg-yellow-100 text-yellow-700 px-2 py-1 rounded-full text-[10px] font-bold uppercase animate-pulse">Ongoing</span>;
-    }
+    textClassName: "mx-3 text-left text-xs",
+    formatter: (val: string) => val ? new Date(val).toLocaleString('id-ID') : "-",
   },
   {
-    key: "score", // Asumsi nama field nilai adalah 'score' atau 'total_score'
+    key: "score",
     title: "Score",
     type: "number",
     sortable: true,
-    textClassName: "mx-3 text-center font-bold",
+    textClassName: "mx-3 text-left font-bold",
     formatter: (val: number) => val !== undefined && val !== null ? val : "-",
+  },
+  {
+    key: "status",
+    title: "Status",
+    type: "text",
+    sortable: true,
+    textClassName: "mx-3 text-left capitalize",
+    formatter: (value: string) => {
+      let color = "bg-gray-100 text-gray-800";
+      if (value === "submitted") color = "bg-green-50 text-green-500";
+      if (value === "inactive") color = "bg-red-50 text-red-500";
+      if (value === "expired") color = "bg-yellow-50 text-yellow-500";
+      if (!value) return "-";
+      return <span className={`px-3 py-1 rounded-full text-xs font-medium capitalize ${color}`}>{value}</span>
+    }
   },
 ];
 
 export const filterFields: FilterField[] = [
-  // Filter berdasarkan User ID atau Quiz ID agak sulit jika backend belum support 'ilike' pada relation
-  // Jadi kita pakai filter standar tanggal dulu
   {
     key: "created_at.gte",
     label: "Start Date",

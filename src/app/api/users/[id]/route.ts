@@ -1,6 +1,4 @@
 import { NextResponse } from "next/server";
-
-// Helper untuk konfigurasi backend
 const getBackendConfig = (req: Request) => {
   const authHeader = req.headers.get("Authorization");
   const baseUrl = process.env.NEXT_PUBLIC_API_URL;
@@ -30,12 +28,10 @@ export async function GET(req: Request, props: Props) {
 
     const json = await res.json();
     return NextResponse.json(json, { status: res.status });
-  } catch (err: any) {
-    return NextResponse.json({ message: err.message }, { status: 500 });
+  } catch (err: unknown) {
+    return NextResponse.json({ message: err instanceof Error ? err.message : "Internal server error" }, { status: 500 });
   }
 }
-
-// 2. PUT (Untuk Update/Edit User)
 export async function PUT(
   req: Request,
   props: Props
@@ -58,17 +54,15 @@ export async function PUT(
     let json;
     try {
        json = await res.json();
-    } catch (e) {
+    } catch {
        json = { message: "Success/Error without JSON" };
     }
 
     return NextResponse.json(json, { status: res.status });
-  } catch (err: any) {
-    return NextResponse.json({ message: err.message }, { status: 500 });
+  } catch (err: unknown) {
+    return NextResponse.json({ message: err instanceof Error ? err.message : "Internal server error" }, { status: 500 });
   }
 }
-
-// 3. DELETE (Untuk Hapus User)
 export async function DELETE(
   req: Request,
   props: Props
@@ -92,7 +86,7 @@ export async function DELETE(
 
     const json = await res.json();
     return NextResponse.json(json, { status: res.status });
-  } catch (err: any) {
-    return NextResponse.json({ message: err.message }, { status: 500 });
+  } catch (err: unknown) {
+    return NextResponse.json({ message: err instanceof Error ? err.message : "Internal server error" }, { status: 500 });
   }
 }

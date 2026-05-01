@@ -6,8 +6,6 @@ export async function GET(req: Request) {
     const searchParams = url.search;
     const authHeader = req.headers.get("Authorization");
     const baseUrl = process.env.NEXT_PUBLIC_API_URL;
-
-    // Endpoint backend: /qrs
     const res = await fetch(`${baseUrl}/qrs${searchParams}`, {
       method: "GET",
       headers: { "Content-Type": "application/json", "Authorization": authHeader || "" },
@@ -15,8 +13,8 @@ export async function GET(req: Request) {
     });
     const json = await res.json();
     return NextResponse.json(json, { status: res.status });
-  } catch (err: any) {
-    return NextResponse.json({ message: err.message }, { status: 500 });
+  } catch (err: unknown) {
+    return NextResponse.json({ message: err instanceof Error ? err.message : "Internal server error" }, { status: 500 });
   }
 }
 
@@ -33,7 +31,7 @@ export async function POST(req: Request) {
     });
     const json = await res.json();
     return NextResponse.json(json, { status: res.status });
-  } catch (err: any) {
-    return NextResponse.json({ message: err.message }, { status: 500 });
+  } catch (err: unknown) {
+    return NextResponse.json({ message: err instanceof Error ? err.message : "Internal server error" }, { status: 500 });
   }
 }

@@ -19,12 +19,9 @@ export default function DetailFormPage() {
 
   const fetchDataByID = async (id: any) => {
     try {
-      // 1. Ambil Token
       const userRaw = localStorage.getItem("user_data") || "{}";
       const userData = JSON.parse(userRaw);
       const token = userData.token || userData.access_token || "";
-
-      // 2. Fetch Data dengan Token & URL yang benar
       const res = await fetch(`${apiPath}/${id}`, { // Gunakan apiPath langsung
         method: "GET",
         headers: {

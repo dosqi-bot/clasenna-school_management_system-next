@@ -30,7 +30,7 @@ import { PageBreadcrumb } from "@/components/dynamic-page";
 import { pageRoute, title, apiPath } from "../page.config";
 import AsyncSelect from "react-select/async";
 import Select from "react-select";
-import { customSelectStyles } from "@/lib/utils";
+import { customSelectStyles, parseResponseData } from "@/lib/utils";
 
 const paymentOptions = [
   { value: "bank_transfer", label: "Bank Transfer" },
@@ -78,18 +78,9 @@ export default function PageForm({
       if (!raw) return "";
       const data = JSON.parse(raw);
       return data.token || data.access_token || "";
-    } catch (e) {
+    } catch {
       return "";
     }
-  };
-
-  const parseResponseData = (json: any): any[] => {
-    if (!json) return [];
-    if (Array.isArray(json)) return json;
-    if (json.data && Array.isArray(json.data)) return json.data;
-    if (json.data?.data && Array.isArray(json.data.data)) return json.data.data;
-    if (json.results && Array.isArray(json.results)) return json.results;
-    return [];
   };
 
   const form = useForm({
@@ -112,15 +103,11 @@ export default function PageForm({
       const url = new URL(`/api/subscriptions`, window.location.origin);
       url.searchParams.append("limit", "10");
 
-      // KITA HAPUS parameter 'relations' agar backend tidak error 500 lagi
-
       if (inputValue) url.searchParams.append("name.ilike", inputValue);
 
       const res = await fetch(url.toString(), {
         headers: { Authorization: `Bearer ${token}` },
       });
-
-      // Tambahan safety: kalau backend error, jangan paksa baca JSON
       if (!res.ok) {
         console.error("API Error Status:", res.status);
         return [];
@@ -130,7 +117,6 @@ export default function PageForm({
       const list = parseResponseData(json);
 
       return list.map((item: any) => {
-        // Kita coba cari kalau-kalau backend ternyata mengirimkan namanya pakai key lain
         const instName = item.institution?.name || item.institution_name;
         const planName = item.plan?.name || item.plan_name;
 
@@ -206,47 +192,59 @@ export default function PageForm({
     }
   };
 
-
   useEffect(() => {
+    if (!defaultValues) return;
 
-    if (defaultValues) {
-      let subId = "";
-      let subLabel = "";
+    const subId =
+      defaultValues.subscription?.id ||
+      (typeof defaultValues.subscription_id === "object"
+        ? defaultValues.subscription_id.id
+        : defaultValues.subscription_id) ||
+      "";
 
-      // Tangkap data subscription dari defaultValues
-      const subData = defaultValues.subscription || defaultValues.subscription_id;
+    form.reset({
+      subscription_id: subId,
+      amount: defaultValues.amount || 0,
+      payment_method: defaultValues.payment_method || "bank_transfer",
+      reference_code: defaultValues.reference_code || "",
+      transaction_type: defaultValues.transaction_type || "subscription",
+    });
 
-      if (typeof subData === 'object' && subData !== null) {
-        // Jika backend mengirimkan objek data yang lengkap
-        subId = subData.id || defaultValues.subscription_id;
+    if (defaultValues.subscription) {
+      const sub = defaultValues.subscription;
+      const instName = sub.institution?.name || sub.institution_name;
+      const planName = sub.plan?.name || sub.plan_name;
 
-        const instName = subData.institution?.name || subData.institution_name;
-        const planName = subData.plan?.name || subData.plan_name;
+      const label = instName
+        ? planName
+          ? `${instName} - ${planName}`
+          : instName
+        : sub.id;
 
-        if (instName) {
-          subLabel = planName ? `${instName} - ${planName}` : instName;
-        } else {
-          subLabel = subId; // Fallback ke UUID jika nama tidak ada
-        }
-      } else {
-        // Jika backend HANYA mengirimkan string UUID
-        subId = subData;
-        subLabel = subData;
-      }
-
-      form.reset({
-        subscription_id: subId,
-        amount: defaultValues.amount || 0,
-        payment_method: defaultValues.payment_method || "bank_transfer",
-        reference_code: defaultValues.reference_code || "",
-        transaction_type: defaultValues.transaction_type || "subscription",
+      setSelectedSubscription({
+        label,
+        value: sub.id,
       });
-
-      if (subId) {
-        setSelectedSubscription({ label: subLabel, value: subId });
-      }
     }
   }, [defaultValues, form]);
+
+  useEffect(() => {
+    const init = async () => {
+      if (!defaultValues) return;
+
+      const subId =
+        defaultValues.subscription?.id ||
+        defaultValues.subscription_id;
+
+      if (subId && !defaultValues.subscription) {
+        const subs = await loadSubscriptions("");
+        const found = subs.find((x) => x.value === subId);
+        if (found) setSelectedSubscription(found);
+      }
+    };
+
+    init();
+  }, [defaultValues]);
 
   return (
     <SidebarInset>

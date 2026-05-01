@@ -20,8 +20,6 @@ import { Separator } from "@/components/ui/separator";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
 import { PageBreadcrumb } from "@/components/dynamic-page";
 import { pageRoute, apiPath } from "../page.config";
-
-// Schema Validasi
 const formSchema = z.object({
   user_id: z.string().min(1, "User is required"),
   qr_code: z.string().min(1, "QR Code is required"),
@@ -39,10 +37,7 @@ interface Props {
 export default function PageForm({ id, defaultValues, isDetail, breadcrumb }: Props) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
-
-  // State Data
   const [users, setUsers] = useState<{ id: string; name: string; email?: string }[]>([]);
-  // 👇 STATE BARU: Untuk menyimpan data barcode
   const [barcodes, setBarcodes] = useState<{ id: string; code: string; learning_group_name?: string; type?: string }[]>([]);
 
   const [locationLoading, setLocationLoading] = useState(false);
@@ -56,8 +51,6 @@ export default function PageForm({ id, defaultValues, isDetail, breadcrumb }: Pr
       longitude: 0,
     },
   });
-
-  // 1. Fetch Users
   useEffect(() => {
     const fetchUsers = async () => {
       try {
@@ -76,15 +69,11 @@ export default function PageForm({ id, defaultValues, isDetail, breadcrumb }: Pr
     };
     fetchUsers();
   }, []);
-
-  // 2. 👇 FETCH BARCODES (NEW)
   useEffect(() => {
     const fetchBarcodes = async () => {
       try {
         const tokenRaw = localStorage.getItem("user_data");
         const token = tokenRaw ? JSON.parse(tokenRaw).token : "";
-
-        // Ambil data barcode, urutkan dari yang terbaru
         const res = await fetch(`/api/qrs?limit=100&sortOrder=desc`, {
           headers: { Authorization: `Bearer ${token}` }
         });
@@ -98,8 +87,6 @@ export default function PageForm({ id, defaultValues, isDetail, breadcrumb }: Pr
     };
     fetchBarcodes();
   }, []);
-
-  // 3. Set Default Values (Edit Mode)
   useEffect(() => {
     if (defaultValues) {
       form.reset({
@@ -110,8 +97,6 @@ export default function PageForm({ id, defaultValues, isDetail, breadcrumb }: Pr
       });
     }
   }, [defaultValues, form]);
-
-  // 4. Fungsi Ambil Lokasi Browser
   const handleGetLocation = () => {
     if (!navigator.geolocation) {
       toast.error("Geolocation not supported by this browser.");
@@ -138,8 +123,6 @@ export default function PageForm({ id, defaultValues, isDetail, breadcrumb }: Pr
       const tokenRaw = localStorage.getItem("user_data");
       const userData = JSON.parse(tokenRaw || "{}");
       const token = userData.token;
-
-      // Endpoint tetap menggunakan scan-qr sesuai request sebelumnya
       const url = id ? `${apiPath}/${id}` : `${apiPath}`; // Note: Logic create pakai scan-qr ada di api route
 
       const res = await fetch(url, {
@@ -189,8 +172,6 @@ export default function PageForm({ id, defaultValues, isDetail, breadcrumb }: Pr
 
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-
-              {/* User Selection */}
               <FormField control={form.control as any} name="user_id" render={({ field }) => (
                 <FormItem>
                   <FormLabel>User</FormLabel>
@@ -207,8 +188,6 @@ export default function PageForm({ id, defaultValues, isDetail, breadcrumb }: Pr
                   <FormMessage />
                 </FormItem>
               )} />
-
-              {/* QR Code Selection (Dropdown dari Barcode) */}
               <FormField control={form.control as any} name="qr_code" render={({ field }) => (
                 <FormItem>
                   <FormLabel>Select Barcode / QR Code</FormLabel>
@@ -221,7 +200,6 @@ export default function PageForm({ id, defaultValues, isDetail, breadcrumb }: Pr
                     <SelectContent>
                       {barcodes.map((b) => (
                         <SelectItem key={b.id} value={b.code}>
-                          {/* Tampilan: [TYPE] CODE - GROUP NAME */}
                           <span className="font-mono font-bold mr-2">[{b.type?.toUpperCase()}]</span>
                           {b.code}
                           <span className="text-muted-foreground ml-2 text-xs">- {b.learning_group_name || "No Group"}</span>
@@ -232,8 +210,6 @@ export default function PageForm({ id, defaultValues, isDetail, breadcrumb }: Pr
                   <FormMessage />
                 </FormItem>
               )} />
-
-              {/* Location Group */}
               <div className="p-4 border rounded-lg bg-gray-50 space-y-4">
                 <div className="flex justify-between items-center">
                   <FormLabel className="font-semibold">Location Coordinates</FormLabel>

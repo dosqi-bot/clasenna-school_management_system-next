@@ -19,13 +19,9 @@ export default function EditFormPage() {
 
   const fetchDataByID = async (id: any) => {
     try {
-      // 1. AMBIL TOKEN DULU
       const userRaw = localStorage.getItem("user_data") || "{}";
       const userData = JSON.parse(userRaw);
       const token = userData.token || userData.access_token || "";
-
-      // 2. PERBAIKI URL & TAMBAHKAN HEADER
-      // Hapus '/api' tambahan, cukup gunakan apiPath + id
       const res = await fetch(`${apiPath}/${id}`, {
         method: "GET",
         headers: {
@@ -58,9 +54,7 @@ export default function EditFormPage() {
 
   useEffect(() => {
     const userRaw = localStorage.getItem("user_data") || "{}";
-    // const tenantRaw = localStorage.getItem("tenant_data") || "[]";
     const userData = JSON.parse(userRaw);
-    // const tenantData = JSON.parse(tenantRaw);
     const sidebarData = getSidebar(apiPath, userData);
 
     setSidebar(sidebarData);
@@ -69,8 +63,6 @@ export default function EditFormPage() {
       fetchDataByID(slug);
     }
   }, []);
-
-  // ⛔ Hindari render sebelum sidebar siap
   if (!sidebar) return null;
 
   return (

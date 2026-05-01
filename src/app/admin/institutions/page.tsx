@@ -46,61 +46,34 @@ export default function Page() {
   const [sidebar, setSidebar] = useState<any>(null);
   const [showConfirm, setShowConfirm] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [user, setUser] = useState({});
 
-
-  const handleArchive = async () => {
-    if (!selectedId) return;
+  const handleDelete = async () => {
     try {
-      const userRaw = localStorage.getItem("user_data") || "{}";
-      const userData = JSON.parse(userRaw);
-      const token = userData.token || userData.access_token || "";
-
-
-      const formData = new FormData();
-      formData.append("status", "inactive");
+      const tokenRaw = localStorage.getItem("user_data");
+      const token = tokenRaw ? JSON.parse(tokenRaw).token : "";
 
       const res = await fetch(`${apiPath}/${selectedId}`, {
-        method: "PUT",
-        headers: {
-          "Authorization": `Bearer ${token}`
-        },
-        body: formData,
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
       });
 
-      let json;
-      try {
-        json = await res.json();
-      } catch (e) {
-        json = {};
-      }
-
-      if (!res.ok) {
-        throw new Error(json.message || json.error || `Gagal mengarsipkan (Status: ${res.status})`);
-      }
-
-      toast.success("Data berhasil diarsipkan (Inactive)");
-      setTimeout(() => {
-        window.location.reload();
-      }, 1500);
-    } catch (err: any) {
-      toast.error("Gagal mengarsipkan!", { description: err.message });
-    } finally {
-      setShowConfirm(false);
-      setSelectedId(null);
+      if (!res.ok) throw new Error("Failed to delete");
+      toast.success("Institution deleted successfully");
+      window.location.reload();
+    } catch (error) {
+      toast.error("Error deleting institution");
     }
   };
 
   const viewAction = (id: string) => {
     const modelName = apiPath.split("/").pop();
-
     return (
       <>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" className="h-8 w-8 p-0">
               <span className="sr-only">Open menu</span>
-              <MoreHorizontal />
+              <MoreHorizontal className="h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
@@ -108,9 +81,7 @@ export default function Page() {
             <DropdownMenuSeparator />
 
             {hasPermission(`${modelName}:get-by-id`) && (
-              <DropdownMenuItem
-                onClick={() => router.push(pageRoute.details(id))}
-              >
+              <DropdownMenuItem onClick={() => router.push(pageRoute.details(id))}>
                 View Data
               </DropdownMenuItem>
             )}
@@ -119,16 +90,14 @@ export default function Page() {
                 Edit Data
               </DropdownMenuItem>
             )}
-
-            {/* --- TOMBOL ARSIP --- */}
             {hasPermission(`${modelName}:delete`) && (
               <DropdownMenuItem
                 onClick={() => {
                   setSelectedId(id);
                   setShowConfirm(true);
                 }}
-
-                className="text-red-600 focus:text-red-600">
+                className="text-red-600 focus:text-red-600"
+              >
                 Delete Data
               </DropdownMenuItem>
             )}
@@ -138,16 +107,15 @@ export default function Page() {
         <AlertDialog open={showConfirm} onOpenChange={setShowConfirm}>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Arsipkan Data Ini?</AlertDialogTitle>
-              <AlertDialogDescription className="mt-4">
-                Data ini tidak akan dihapus permanen, tetapi statusnya akan diubah
-                menjadi <strong>Inactive</strong>.
+              <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+              <AlertDialogDescription>
+                This action cannot be undone. This will permanently delete the data.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>Batal</AlertDialogCancel>
-              <AlertDialogAction onClick={handleArchive} className="bg-orange-600 hover:bg-orange-700">
-                Ya, Arsipkan
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction onClick={handleDelete} className="bg-red-600 hover:bg-red-700">
+                Delete
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
@@ -164,6 +132,7 @@ export default function Page() {
       type: "html",
       sortable: false,
       textClassName: "text-center",
+
       formatter: (_value: any, original: any) => viewAction(original.id),
     },
   ];
@@ -171,9 +140,7 @@ export default function Page() {
   useEffect(() => {
     const userRaw = localStorage.getItem("user_data") || "{}";
     const userData = JSON.parse(userRaw);
-
     const sidebarData = getSidebar(pathname, userData);
-    setUser(userData);
     setSidebar(sidebarData);
   }, [pathname]);
 

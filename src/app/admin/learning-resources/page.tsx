@@ -23,129 +23,141 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
-// 👇 Tambahkan ExternalLink untuk ikon URL
 import { MoreHorizontal, Pencil, Trash2, ExternalLink } from "lucide-react";
 import { DefaultColumnFormat } from "@/components/dynamic-table";
 import { toast } from "sonner";
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { hasPermission } from "@/lib/permission/check";
 
 export default function Page() {
     const pathname = usePathname();
     const router = useRouter();
+
     const [sidebar, setSidebar] = useState<any>(null);
-    const [selectedInstitutionId, setSelectedInstitutionId] = useState<string | null>(null);
+    const [showConfirm, setShowConfirm] = useState(false);
+    const [selectedId, setSelectedId] = useState<string | null>(null);
 
-    useEffect(() => {
-        const userRaw = localStorage.getItem("user_data") || "{}";
-        const userData = JSON.parse(userRaw);
-        setSidebar(getSidebar(pathname, userData));
-        setSelectedInstitutionId(userData.institution.id || null);
-    }, [pathname]);
-
-    const handleDelete = async (id: string) => {
-        if (!confirm("Delete this Learning Resource?")) return;
+    const handleDelete = async () => {
         try {
             const tokenRaw = localStorage.getItem("user_data");
             const token = tokenRaw ? JSON.parse(tokenRaw).token : "";
 
-            const res = await fetch(`${apiPath}/${id}`, {
+            const res = await fetch(`${apiPath}/${selectedId}`, {
                 method: "DELETE",
                 headers: { Authorization: `Bearer ${token}` },
             });
 
             if (!res.ok) throw new Error("Failed to delete");
-            toast.success("Learning Resource deleted successfully");
+            toast.success("Learning resource deleted successfully");
             window.location.reload();
         } catch (error) {
-            toast.error("Error deleting resource");
+            toast.error("Error deleting learning resource");
         }
     };
 
+    const viewAction = (id: string) => {
+        const modelName = apiPath.split("/").pop();
+        return (
+            <>
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" className="h-8 w-8 p-0">
+                            <span className="sr-only">Open menu</span>
+                            <MoreHorizontal className="h-4 w-4" />
+                        </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                        <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                        <DropdownMenuSeparator />
 
-    const fileUrlColumn: DefaultColumnFormat = {
-        key: "file_url",
-        title: "File/URL",
-        type: "html",
-        sortable: false,
-        formatter: (value: any) => {
+                        {hasPermission(`${modelName}:get-by-id`) && (
+                            <DropdownMenuItem onClick={() => router.push(pageRoute.details(id))}>
+                                View Data
+                            </DropdownMenuItem>
+                        )}
+                        {hasPermission(`${modelName}:update`) && (
+                            <DropdownMenuItem onClick={() => router.push(pageRoute.edit(id))}>
+                                Edit Data
+                            </DropdownMenuItem>
+                        )}
+                        {hasPermission(`${modelName}:delete`) && (
+                            <DropdownMenuItem
+                                onClick={() => {
+                                    setSelectedId(id);
+                                    setShowConfirm(true);
+                                }}
+                                className="text-red-600 focus:text-red-600"
+                            >
+                                Delete Data
+                            </DropdownMenuItem>
+                        )}
+                    </DropdownMenuContent>
+                </DropdownMenu>
 
-            if (!value) return <span className="text-zinc-500">-</span>;
+                <AlertDialog open={showConfirm} onOpenChange={setShowConfirm}>
+                    <AlertDialogContent>
+                        <AlertDialogHeader>
+                            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                                This action cannot be undone. This will permanently delete the data.
+                            </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction onClick={handleDelete} className="bg-red-600 hover:bg-red-700">
+                                Delete
+                            </AlertDialogAction>
+                        </AlertDialogFooter>
+                    </AlertDialogContent>
+                </AlertDialog>
+            </>
+        );
+    };
 
-            return (
-                <a
-                    href={value}
-                    target="_blank"
-                    rel="noopener noreferrer"
+    const columnFormats: DefaultColumnFormat[] = [
+        ...baseColumns,
+        {
+            key: "actions",
+            title: "Actions",
+            type: "html",
+            sortable: false,
+            textClassName: "text-center",
 
-                    className="inline-flex items-center max-w-[150px] sm:max-w-[250px] lg:max-w-[350px] truncate text-[#c4b5fd] hover:text-white hover:underline"
-                    title={value}
-                >
-                    <span className="truncate">{value}</span>
-                    <ExternalLink className="ml-2 h-3 w-3 flex-shrink-0" />
-                </a>
-            );
+            formatter: (_value: any, original: any) => viewAction(original.id),
         },
-    };
-
-
-    const actionColumn: DefaultColumnFormat = {
-        key: "actions",
-        title: "Actions",
-        type: "html",
-        sortable: false,
-        textClassName: "text-center",
-        formatter: (_value: any, row: any) => (
-            <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" className="h-8 w-8 p-0 text-white hover:text-purple-400 hover:bg-[#2e1065]">
-                        <MoreHorizontal className="h-4 w-4" />
-                    </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="bg-[#2e1065] border-[#581c87] text-white">
-                    <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                    <DropdownMenuSeparator className="bg-[#581c87]" />
-                    <DropdownMenuItem
-                        onClick={() => router.push(pageRoute.edit(row.id))}
-                        className="focus:bg-[#5b21b6] focus:text-white cursor-pointer"
-                    >
-                        Edit Data
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                        onClick={() => handleDelete(row.id)}
-                        className="text-red-400 focus:bg-[#5b21b6] focus:text-red-400 cursor-pointer"
-                    >
-                        Delete Data
-                    </DropdownMenuItem>
-                </DropdownMenuContent>
-            </DropdownMenu>
-        ),
-    };
-
-    // 👇 3. GABUNGKAN SEMUA KOLOM 👇
-    const finalColumns = [
-        // Ambil semua kolom bawaan KECUALI file_url (agar tidak double)
-        ...baseColumns.filter((col) => col.key !== "file_url"),
-        fileUrlColumn, // Masukkan custom URL kita
-        actionColumn,  // Masukkan action Edit/Delete
     ];
+
+    useEffect(() => {
+        const userRaw = localStorage.getItem("user_data") || "{}";
+        const userData = JSON.parse(userRaw);
+        const sidebarData = getSidebar(pathname, userData);
+        setSidebar(sidebarData);
+    }, [pathname]);
 
     if (!sidebar) return null;
 
     return (
         <SidebarProvider>
             <AppSidebar sidebar={sidebar} />
-
-            <div className="flex-1 w-full min-w-0 overflow-hidden">
-                <DynamicPage
-                    title={title}
-                    breadcrumb={breadcrumb}
-                    filterFields={filterFields}
-                    columnFormats={finalColumns}
-                    apiPath={apiPath}
-                    pageRoute={pageRoute}
-                    showAddAction={true}
-                    queryWithTenandID={false}
-                />
-            </div>
+            <DynamicPage
+                title={title}
+                breadcrumb={breadcrumb}
+                filterFields={filterFields}
+                columnFormats={columnFormats}
+                apiPath={apiPath}
+                pageRoute={pageRoute}
+                showAddAction={true}
+                queryWithTenandID={false}
+            />
         </SidebarProvider>
     );
 }

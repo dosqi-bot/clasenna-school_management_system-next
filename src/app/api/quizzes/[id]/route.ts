@@ -1,11 +1,7 @@
 import { NextResponse } from "next/server";
-
-// ⚠️ WAJIB: Definisi Tipe untuk Next.js 15
 type Props = {
   params: Promise<{ id: string }>;
 };
-
-// 1. GET DETAIL
 export async function GET(req: Request, props: Props) {
   try {
     const params = await props.params; // <--- WAJIB AWAIT
@@ -17,12 +13,10 @@ export async function GET(req: Request, props: Props) {
     });
     const json = await res.json();
     return NextResponse.json(json, { status: res.status });
-  } catch (err: any) {
-    return NextResponse.json({ message: err.message }, { status: 500 });
+  } catch (err: unknown) {
+    return NextResponse.json({ message: err instanceof Error ? err.message : "Internal server error" }, { status: 500 });
   }
 }
-
-// 2. PUT UPDATE
 export async function PUT(req: Request, props: Props) {
   try {
     const params = await props.params; // <--- WAJIB AWAIT
@@ -37,12 +31,10 @@ export async function PUT(req: Request, props: Props) {
     });
     const json = await res.json();
     return NextResponse.json(json, { status: res.status });
-  } catch (err: any) {
-    return NextResponse.json({ message: err.message }, { status: 500 });
+  } catch (err: unknown) {
+    return NextResponse.json({ message: err instanceof Error ? err.message : "Internal server error" }, { status: 500 });
   }
 }
-
-// 3. DELETE
 export async function DELETE(req: Request, props: Props) {
   try {
     const params = await props.params; // <--- WAJIB AWAIT
@@ -57,7 +49,7 @@ export async function DELETE(req: Request, props: Props) {
     if (res.status === 204) return NextResponse.json({ message: "Deleted" });
     const json = await res.json();
     return NextResponse.json(json, { status: res.status });
-  } catch (err: any) {
-    return NextResponse.json({ message: err.message }, { status: 500 });
+  } catch (err: unknown) {
+    return NextResponse.json({ message: err instanceof Error ? err.message : "Internal server error" }, { status: 500 });
   }
 }

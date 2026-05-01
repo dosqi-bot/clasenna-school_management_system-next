@@ -31,8 +31,11 @@ export async function GET(req: Request) {
     }
 
     return NextResponse.json(json);
-  } catch (err: any) {
-    return NextResponse.json({ message: err.message || "Internal Server Error" }, { status: 500 });
+  } catch (err: unknown) {
+    return NextResponse.json(
+      { message: err instanceof Error ? err.message : "Internal server error" },
+      { status: 500 }
+    );
   }
 }
 
@@ -50,7 +53,6 @@ export async function POST(req: Request) {
       method: "POST",
       headers: {
         "Authorization": authHeader || "",
-        // Biarkan Content-Type otomatis (multipart/form-data)
       },
       body: formData,
     });
@@ -58,7 +60,7 @@ export async function POST(req: Request) {
     let json;
     try {
       json = await response.json();
-    } catch (e) {
+    } catch {
       json = { error: "Invalid backend response" };
     }
 
@@ -70,7 +72,7 @@ export async function POST(req: Request) {
     }
 
     return NextResponse.json(json);
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("API Route Error:", err);
     return NextResponse.json(
       { message: "Terjadi kesalahan pada server aplikasi" },

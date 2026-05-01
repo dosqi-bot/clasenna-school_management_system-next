@@ -30,7 +30,7 @@ import { PageBreadcrumb } from "@/components/dynamic-page";
 import { pageRoute, title, apiPath } from "../page.config";
 import AsyncSelect from "react-select/async";
 import Select from "react-select";
-import { customSelectStyles } from "@/lib/utils";
+import { customSelectStyles, parseResponseData } from "@/lib/utils";
 
 const formSchema = z.object({
   institution_id: z.string().min(1, "Institution is required"),
@@ -76,18 +76,9 @@ export default function PageForm({
       if (!raw) return "";
       const data = JSON.parse(raw);
       return data.token || data.access_token || "";
-    } catch (e) {
+    } catch {
       return "";
     }
-  };
-
-  const parseResponseData = (json: any): any[] => {
-    if (!json) return [];
-    if (Array.isArray(json)) return json;
-    if (json.data && Array.isArray(json.data)) return json.data;
-    if (json.data?.data && Array.isArray(json.data.data)) return json.data.data;
-    if (json.results && Array.isArray(json.results)) return json.results;
-    return [];
   };
 
   const form = useForm({
@@ -108,8 +99,6 @@ export default function PageForm({
 
 
   const watchType = form.watch("type");
-
-  // Load Institution Options
   const loadInstitutions = async (inputValue: string) => {
     const token = getSafeToken();
     if (!token) return [];
@@ -178,35 +167,45 @@ export default function PageForm({
   };
 
   useEffect(() => {
-    if (defaultValues) {
-      let instId = "", instLabel = "";
-      if (defaultValues.institution) {
-        instId = defaultValues.institution.id;
-        instLabel = defaultValues.institution.name;
-      } else if (defaultValues.institution_id) {
-        instId = typeof defaultValues.institution_id === 'object'
-          ? defaultValues.institution_id.id
-          : defaultValues.institution_id;
-        instLabel = instId;
-      }
+    if (!defaultValues) return;
 
-      form.reset({
-        institution_id: instId,
-        name: defaultValues.name || "",
-        code: defaultValues.code || "",
-        type: defaultValues.type || "school-class",
-        level: defaultValues.level || 1,
-        department: defaultValues.department || "",
-        major: defaultValues.major || "",
-        academic_year: defaultValues.academic_year || "",
-        is_active: defaultValues.is_active ?? true,
-      });
+    const instId =
+      defaultValues.institution?.id ||
+      (typeof defaultValues.institution_id === "object"
+        ? defaultValues.institution_id.id
+        : defaultValues.institution_id) ||
+      "";
+
+    form.reset({
+      institution_id: instId,
+      name: defaultValues.name || "",
+      code: defaultValues.code || "",
+      type: defaultValues.type || "school-class",
+      level: defaultValues.level || 1,
+      department: defaultValues.department || "",
+      major: defaultValues.major || "",
+      academic_year: defaultValues.academic_year || "",
+      is_active: defaultValues.is_active ?? true,
+    });
+  }, [defaultValues, form]);
+
+  useEffect(() => {
+    const init = async () => {
+      if (!defaultValues) return;
+
+      const instId =
+        defaultValues.institution?.id ||
+        defaultValues.institution_id;
 
       if (instId) {
-        setSelectedInstitution({ label: instLabel, value: instId });
+        const options = await loadInstitutions("");
+        const found = options.find((opt) => opt.value === instId);
+        if (found) setSelectedInstitution(found);
       }
-    }
-  }, [defaultValues, form]);
+    };
+
+    init();
+  }, [defaultValues]);
 
   return (
     <SidebarInset>
@@ -248,8 +247,6 @@ export default function PageForm({
 
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-
-              {/* Institution (Searchable) */}
               <FormField
                 control={form.control}
                 name="institution_id"

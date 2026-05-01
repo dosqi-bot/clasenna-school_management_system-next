@@ -18,8 +18,8 @@ export async function GET(req: Request) {
 
     const json = await res.json();
     return NextResponse.json(json, { status: res.status });
-  } catch (err: any) {
-    return NextResponse.json({ message: err.message }, { status: 500 });
+  } catch (err: unknown) {
+    return NextResponse.json({ message: err instanceof Error ? err.message : "Internal server error" }, { status: 500 });
   }
 }
 
@@ -40,7 +40,7 @@ export async function POST(req: Request) {
 
     const json = await res.json();
     return NextResponse.json(json, { status: res.status });
-  } catch (err: any) {
-    return NextResponse.json({ message: err.message }, { status: 500 });
+  } catch (err: unknown) {
+    return NextResponse.json({ message: err instanceof Error ? err.message : "Internal server error" }, { status: 500 });
   }
 }

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { NavMain } from "@/components/nav-main";
-import { NavUser } from "@/components/nav-user";
+import Image from "next/image";
 import {
   Sidebar,
   SidebarContent,
@@ -14,18 +14,20 @@ import {
   SidebarMenuButton,
 } from "@/components/ui/sidebar";
 import { NavProjects } from "./nav-projects";
-import { LogOut, Hexagon } from "lucide-react";
+import { LogOut } from "lucide-react";
 
 interface AppSidebarProps extends React.ComponentProps<typeof Sidebar> {
-  sidebar: {
-    institution?: any;
-    navMain: any;
-    projects: any;
-    user: any;
-  };
+  sidebar?: Partial<{
+    institution?: unknown;
+    navMain: unknown[];
+    projects: unknown[];
+    user: unknown;
+  }> | null;
 }
 
 export function AppSidebar({ sidebar, ...props }: AppSidebarProps) {
+  const projects = Array.isArray(sidebar?.projects) ? sidebar.projects : [];
+  const navMain = Array.isArray(sidebar?.navMain) ? sidebar.navMain : [];
   const handleLogout = async () => {
     try {
       await fetch("/api/auth/logout", {
@@ -43,7 +45,7 @@ export function AppSidebar({ sidebar, ...props }: AppSidebarProps) {
 
   return (
     <Sidebar collapsible="icon" {...props}
-      className="bg-[#1a0b2e] md:bg-transparent border-r border-white/10"
+      className="bg-[#1a0b2e] md:bg-transparent border-r border-white/10 pt-2 pb-4"
     >
       <SidebarHeader>
         <SidebarMenu>
@@ -52,13 +54,10 @@ export function AppSidebar({ sidebar, ...props }: AppSidebarProps) {
               size="lg"
               className="hover:bg-white/10 text-white data-[state=open]:bg-transparent"
             >
-              {/* <div className="flex aspect-square size-8 items-center justify-center rounded-lg">
-                <Hexagon className="size-6 text-purple-400" />
-              </div> */}
               <div className="grid flex-1 text-left leading-tight">
-                <img src="/Clasenna.png" alt="Clasenna" className="w-24 mb-1" />
+                <Image src="/Clasenna.png" alt="Clasenna" width={96} height={32} className="w-24 mb-1 h-auto" />
                 <span className="truncate text-[10px] text-white/50">
-                  v1.0.0 @tetrabit
+                  {process.env.NEXT_PUBLIC_VERSION}
                 </span>
               </div>
             </SidebarMenuButton>
@@ -67,14 +66,11 @@ export function AppSidebar({ sidebar, ...props }: AppSidebarProps) {
       </SidebarHeader>
 
       <SidebarContent>
-        {sidebar?.projects?.length >= 1 && (
-          <NavProjects projects={sidebar.projects} />
-        )}
-        {sidebar?.navMain?.length >= 1 && <NavMain items={sidebar.navMain} />}
+        {projects.length >= 1 && <NavProjects projects={projects as any} />}
+        {navMain.length >= 1 && <NavMain items={navMain as any} />}
       </SidebarContent>
 
       <SidebarFooter>
-
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton

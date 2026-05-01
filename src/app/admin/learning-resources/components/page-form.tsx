@@ -56,11 +56,10 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
             const raw = localStorage.getItem("user_data");
             if (!raw) return { token: "", userId: "" };
             const data = JSON.parse(raw);
-            // Ambil token dan ID user yang sedang login
             const token = data.token || data.access_token || data.data?.token || "";
             const userId = data.user?.id || data.data?.user?.id || data.data?.id || data.id || "";
             return { token, userId };
-        } catch (e) {
+        } catch {
             return { token: "", userId: "" };
         }
     };
@@ -77,8 +76,6 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
         },
         mode: "onChange",
     });
-
-    // Load Learning Groups untuk Dropdown
     const loadGroups = async (inputValue: string) => {
         const { token } = getSafeUserData();
         if (!token) return [];
@@ -108,8 +105,6 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
             if (!token || !userId) throw new Error("Sesi tidak valid. Silakan login ulang.");
 
             const url = id ? `${apiPath}/${id}` : `${apiPath}`;
-
-            // KARENA SWAGGER MINTA FORMDATA, KITA GUNAKAN FORMDATA
             const formData = new FormData();
             formData.append("title", data.title);
             formData.append("learning_group_id", data.learning_group_id);
@@ -125,7 +120,6 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
                 body: formData, // Kirim form data
                 headers: {
                     Authorization: `Bearer ${token}`,
-                    // JANGAN SET Content-Type ke application/json, biarkan browser yang atur boundary untuk file
                 },
             });
 
@@ -143,17 +137,41 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
     };
 
     useEffect(() => {
-        if (defaultValues) {
+        if (!defaultValues) return;
 
-            form.reset({
-                title: defaultValues.title || "",
-                learning_group_id: defaultValues.learning_group_id || "",
-                type: defaultValues.type || "file",
-                description: defaultValues.description || "",
-                file_url: defaultValues.file_url || "",
-            });
-        }
+        const lgId =
+            defaultValues.learning_group?.id ||
+            (typeof defaultValues.learning_group_id === "object"
+                ? defaultValues.learning_group_id.id
+                : defaultValues.learning_group_id) ||
+            "";
+
+        form.reset({
+            title: defaultValues.title || "",
+            learning_group_id: lgId,
+            type: defaultValues.type || "file",
+            description: defaultValues.description || "",
+            file_url: defaultValues.file_url || "",
+        });
     }, [defaultValues, form]);
+
+    useEffect(() => {
+        const init = async () => {
+            if (!defaultValues) return;
+
+            const lgId =
+                defaultValues.learning_group?.id ||
+                defaultValues.learning_group_id;
+
+            if (lgId) {
+                const options = await loadGroups("");
+                const found = options.find((opt: any) => opt.value === lgId);
+                if (found) setSelectedGroup(found);
+            }
+        };
+
+        init();
+    }, [defaultValues]);
 
     return (
         <SidebarInset>

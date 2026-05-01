@@ -1,13 +1,15 @@
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
+import { StylesConfig } from "react-select"
+
+type SelectOption = { label: string; value: string | number };
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
-export const customSelectStyles = {
-  // 1. KOTAK INPUT UTAMA
-  control: (base: any, state: any) => ({
+export const customSelectStyles: StylesConfig<SelectOption, false> = {
+  control: (base) => ({
     ...base,
     backgroundColor: "#ffffff00",
     borderColor: "#FFFFFF1A",
@@ -20,17 +22,15 @@ export const customSelectStyles = {
       borderColor: "#ffffff",
     },
   }),
-  // 2. MENU DROPDOWN
-  menu: (base: any) => ({
+  menu: (base) => ({
     ...base,
-    backgroundColor: "#09090b", // Background Menu Ungu Gelap
+    backgroundColor: "#09090b",
     border: "1px solid #313131",
     zIndex: 9999,
     fontSize: "14px",
     borderRadius: "0.5rem",
   }),
-  // 3. ITEM PILIHAN
-  option: (base: any, state: any) => ({
+  option: (base) => ({
     ...base,
     backgroundColor: "#09090b",
     color: "white",
@@ -39,19 +39,25 @@ export const customSelectStyles = {
       backgroundColor: "#7c3aed",
     },
   }),
-  // 4. TEKS TERPILIH
-  singleValue: (base: any) => ({
+  singleValue: (base) => ({
     ...base,
     color: "white",
   }),
-  // 5. INPUT TEXT
-  input: (base: any) => ({
+  input: (base) => ({
     ...base,
     color: "white",
   }),
-  // 6. PLACEHOLDER
-  placeholder: (base: any) => ({
+  placeholder: (base) => ({
     ...base,
     color: "#a1a1aa",
   }),
+};
+
+export const parseResponseData = (json: any): any[] => {
+  if (!json) return [];
+  if (Array.isArray(json)) return json;
+  if (json.data && Array.isArray(json.data)) return json.data;
+  if (json.data?.data && Array.isArray(json.data.data)) return json.data.data;
+  if (json.results && Array.isArray(json.results)) return json.results;
+  return [];
 };

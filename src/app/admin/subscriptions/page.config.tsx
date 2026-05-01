@@ -16,7 +16,6 @@ export const pageRoute = {
 };
 
 export const columnFormats: DefaultColumnFormat[] = [
-  // 1. KOLOM INSTITUTION (Rela
   {
     key: "institution_name", // Key virtual (tidak harus sama dengan db)
     title: "Institution",
@@ -25,7 +24,6 @@ export const columnFormats: DefaultColumnFormat[] = [
     textClassName: "mx-3 text-left font-medium",
     formatter: (val: any) => toTitleCase(val) || "-",
   },
-  // 2. KOLOM PLAN (Relasi)
   {
     key: "plan_name",
     title: "Plan Name",
@@ -40,8 +38,6 @@ export const columnFormats: DefaultColumnFormat[] = [
     type: "date",
     sortable: true,
     textClassName: "mx-3 text-left",
-    // Formatter default date dari dynamic-table akan menangani ini,
-    // tapi jika mau custom "-" saat null:
     formatter: (value: any) => value ? new Date(value).toLocaleDateString("id-ID") : "-",
   },
   {
@@ -64,7 +60,7 @@ export const columnFormats: DefaultColumnFormat[] = [
       if (value === "inactive") color = "bg-red-50 text-red-500";
       if (value === "expired") color = "bg-yellow-50 text-yellow-500";
       if (!value) return "-";
-      return <span className={`px-2 py-1 rounded-full text-xs font-medium capitalize ${color}`}>{value}</span>
+      return <span className={`px-3 py-1 rounded-full text-xs font-medium capitalize ${color}`}>{value}</span>
     }
   },
   {

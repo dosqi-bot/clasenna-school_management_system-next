@@ -31,8 +31,6 @@ const formSchema = z.object({
   description: z.string().max(255, "Max 255 characters").optional(),
   permissions: z.array(permissionItemSchema).min(1, "At least one permission must be selected"),
 });
-
-// Tipe Master Data
 type MasterPermissionGroup = {
   title: string;
   permissions: { model: string; action: string }[];
@@ -79,8 +77,6 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
     };
     fetchPermissions();
   }, []);
-
-  // --- Load Default Values ---
   useEffect(() => {
     if (defaultValues) {
       form.reset({
@@ -90,8 +86,6 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
       });
     }
   }, [defaultValues, form]);
-
-  // --- Helper Functions ---
   const isChecked = (model: string, action: string) => {
     const currentPermissions = form.getValues("permissions") || [];
     return currentPermissions.some((p) => p.model === model && p.action === action);
@@ -305,7 +299,6 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
                   <Button
                     type="submit"
                     disabled={loading}
-                    // Tombol Save menggunakan ungu solid
                     className="bg-purple-600 hover:bg-purple-700 text-white"
                   >
                     {loading ? <Loader2Icon className="animate-spin mr-2" /> : "Save Role"}

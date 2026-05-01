@@ -40,8 +40,8 @@ export const columnFormats: DefaultColumnFormat[] = [
     sortable: true,
     textClassName: "mx-3 text-left capitalize",
     formatter: (val: string) => {
-      const color = val === 'instructor' ? 'text-blue-600 bg-blue-50' : 'text-gray-600 bg-gray-50';
-      return <span className={`px-2 py-1 rounded-md text-xs font-medium ${color}`}>{val}</span>
+      const color = val === 'instructor' ? 'text-blue-600 bg-blue-50' : 'text-green-600 bg-green-50';
+      return <span className={`px-3 py-1 rounded-full text-xs font-medium capitalize ${color}`}>{val}</span>
     }
   },
 ];

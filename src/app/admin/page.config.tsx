@@ -30,11 +30,10 @@ interface UserData {
   };
 }
 
+export const breadcrumb = [{ name: "Dashboard", href: '/' }];
+
 export function getSidebar(pathname: string, user?: UserData) {
-  const isActive = (url: string) => pathname === url || pathname.startsWith(`${url}/`);
-
   const isSuperAdmin = user?.role?.name?.toLowerCase() === "super admin";
-
 
   const superAdminOnlyUrls = [
     "/admin/roles",
@@ -55,27 +54,6 @@ export function getSidebar(pathname: string, user?: UserData) {
 
   const navMain = [
     {
-      title: "User Management",
-      url: "#",
-      icon: Users,
-      items: [
-        {
-          title: "User List",
-          url: "/admin/users",
-          permission: "users:get-all",
-        },
-        {
-          title: "Role & Permission",
-          url: "/admin/roles",
-          permission: "roles:get-all",
-        },
-      ].filter(sub => {
-        // Jika URL masuk daftar sensitif DAN bukan super admin, sembunyikan!
-        if (superAdminOnlyUrls.includes(sub.url) && !isSuperAdmin) return false;
-        return !sub.permission || hasPermission(sub.permission);
-      }),
-    },
-    {
       title: "Academic Setup",
       url: "#",
       icon: Building,
@@ -94,6 +72,26 @@ export function getSidebar(pathname: string, user?: UserData) {
           title: "QR Codes",
           url: "/admin/qrs",
           permission: "qrs:get-all",
+        },
+      ].filter(sub => {
+        if (superAdminOnlyUrls.includes(sub.url) && !isSuperAdmin) return false;
+        return !sub.permission || hasPermission(sub.permission);
+      }),
+    },
+    {
+      title: "User Management",
+      url: "#",
+      icon: Users,
+      items: [
+        {
+          title: "Role & Permission",
+          url: "/admin/roles",
+          permission: "roles:get-all",
+        },
+        {
+          title: "User List",
+          url: "/admin/users",
+          permission: "users:get-all",
         },
       ].filter(sub => {
         if (superAdminOnlyUrls.includes(sub.url) && !isSuperAdmin) return false;
@@ -151,14 +149,14 @@ export function getSidebar(pathname: string, user?: UserData) {
       icon: CreditCard,
       items: [
         {
-          title: "Subscription",
-          url: "/admin/subscriptions",
-          permission: "subscriptions:get-all",
-        },
-        {
           title: "Plan List",
           url: "/admin/plans",
           permission: "plans:get-all",
+        },
+        {
+          title: "Subscription",
+          url: "/admin/subscriptions",
+          permission: "subscriptions:get-all",
         },
         {
           title: "Transactions",

@@ -14,10 +14,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import Select from "react-select";
 import AsyncSelect from "react-select/async";
+import { StylesConfig, SingleValue } from "react-select";
 
 export interface DefaultOption {
     label: string;
-    value: any;
+    value: string | number;
 }
 
 export interface FilterField {
@@ -35,10 +36,8 @@ interface FilterElementProps {
     handleReset: () => void;
     filterFields: FilterField[];
 }
-
-// 👇 1. TAMBAHKAN CUSTOM STYLES UNTUK SELECT 👇
-const customSelectStyles = {
-    control: (base: any, state: any) => ({
+const customSelectStyles: StylesConfig<DefaultOption, false> = {
+    control: (base, state) => ({
         ...base,
         backgroundColor: "#09090b", // bg-zinc-950
         borderColor: state.isFocused ? "#a855f7" : "#27272a", // focus ungu, default border-zinc-800
@@ -47,22 +46,22 @@ const customSelectStyles = {
         boxShadow: "none",
         "&:hover": { borderColor: "#a855f7" },
     }),
-    menu: (base: any) => ({
+    menu: (base) => ({
         ...base,
         backgroundColor: "#09090b",
         border: "1px solid #27272a",
         zIndex: 9999,
     }),
-    option: (base: any, state: any) => ({
+    option: (base, state) => ({
         ...base,
         backgroundColor: state.isFocused ? "#27272a" : "#09090b",
         color: "white",
         cursor: "pointer",
         "&:active": { backgroundColor: "#3f3f46" },
     }),
-    singleValue: (base: any) => ({ ...base, color: "white" }),
-    input: (base: any) => ({ ...base, color: "white" }),
-    placeholder: (base: any) => ({ ...base, color: "#a1a1aa" }), // text-zinc-400
+    singleValue: (base) => ({ ...base, color: "white" }),
+    input: (base) => ({ ...base, color: "white" }),
+    placeholder: (base) => ({ ...base, color: "#a1a1aa" }),
 };
 
 export function DynamicFilter({
@@ -118,8 +117,6 @@ export function DynamicFilter({
                         return (
                             <div key={field.key} className="grid gap-2">
                                 <Label className="text-zinc-300">{field.label}</Label>
-
-                                {/* 👇 2. TAMBAHKAN CLASS PADA INPUT BAWAAN 👇 */}
                                 {["text", "number", "currency"].includes(field.type) && (
                                     <Input
                                         type={field.type === "currency" ? "number" : field.type}
@@ -158,13 +155,11 @@ export function DynamicFilter({
                                         />
                                     </div>
                                 )}
-
-                                {/* 👇 3. TERAPKAN CUSTOM STYLES PADA SELECT 👇 */}
                                 {field.type === "select" && (
                                     <Select
                                         styles={customSelectStyles}
                                         value={field.options?.find((opt) => opt.value === value) || null}
-                                        onChange={(selected) => handleChange(field.key, selected?.value ?? "")}
+                                        onChange={(selected: SingleValue<DefaultOption>) => handleChange(field.key, selected?.value ?? "")}
                                         options={field.options}
                                         placeholder={field.placeholder || "Select"}
                                         isClearable
@@ -178,7 +173,7 @@ export function DynamicFilter({
                                         value={value}
                                         cacheOptions
                                         loadOptions={field.getDataOptions}
-                                        onChange={(selected) => handleChange(field.key, selected?.value ?? "")}
+                                        onChange={(selected: SingleValue<DefaultOption>) => handleChange(field.key, selected?.value ?? "")}
                                         placeholder={field.placeholder || "Search..."}
                                         isClearable
                                     />

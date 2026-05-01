@@ -13,8 +13,6 @@ export default function EditFormPage() {
   const [sidebar, setSidebar] = useState<any>(null);
   const params = useParams();
   const router = useRouter();
-
-  // Menangani slug array atau string tunggal
   const slug = Array.isArray(params.slug) ? params.slug[0] : params.slug;
 
   const [dataInput, setDataInput] = useState();
@@ -39,29 +37,21 @@ export default function EditFormPage() {
         router.push("/auth/login");
         return;
       }
-
-      // 🛠️ DEBUGGING: Baca sebagai Text dulu, jangan langsung JSON
       const textData = await res.text();
-      console.log("🔍 SERVER RESPONSE (RAW):", textData); // <--- LIHAT INI DI CONSOLE BROWSER
 
       if (!res.ok) {
         throw new Error(`Fetch failure: ${res.status} - ${textData}`);
       }
-
-      // Coba Parse Manual
       let json;
       try {
         json = JSON.parse(textData);
-      } catch (err) {
+      } catch {
         console.error("❌ Bukan JSON valid:", textData);
         return; // Stop jika bukan JSON
       }
-
-      // Ambil datanya (handle struktur { data: ... } atau langsung object)
       const data = json.data || json;
 
       if (data) {
-        console.log("✅ Data siap di-set:", data);
         setDataInput(data);
       }
 
@@ -72,7 +62,6 @@ export default function EditFormPage() {
   };
 
   useEffect(() => {
-    // 3. Setup Sidebar & Load Data di useEffect
     const userRaw = localStorage.getItem("user_data") || "{}";
     const userData = JSON.parse(userRaw);
 
@@ -83,8 +72,6 @@ export default function EditFormPage() {
       fetchDataByID(slug);
     }
   }, []);
-
-  // ⛔ Hindari render sebelum sidebar siap
   if (!sidebar) return null;
 
   return (

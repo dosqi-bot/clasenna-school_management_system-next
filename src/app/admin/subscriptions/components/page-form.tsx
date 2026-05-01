@@ -30,7 +30,7 @@ import { PageBreadcrumb } from "@/components/dynamic-page";
 import { pageRoute, title, apiPath } from "../page.config";
 import AsyncSelect from "react-select/async";
 import Select from "react-select";
-import { customSelectStyles } from "@/lib/utils";
+import { customSelectStyles, parseResponseData } from "@/lib/utils";
 
 const formSchema = z.object({
   institution_id: z.string().min(1, "Institution is required"),
@@ -64,8 +64,6 @@ export default function PageForm({
 }: Props) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
-
-  // State untuk Label Dropdown
   const [selectedInst, setSelectedInst] = useState<any>(null);
   const [selectedPlan, setSelectedPlan] = useState<any>(null);
 
@@ -76,16 +74,9 @@ export default function PageForm({
       if (!raw) return "";
       const data = JSON.parse(raw);
       return data.token || data.access_token || data.data?.token || "";
-    } catch (e) {
+    } catch {
       return "";
     }
-  };
-
-  const parseResponseData = (json: any): any[] => {
-    if (Array.isArray(json)) return json;
-    if (json.data && Array.isArray(json.data)) return json.data;
-    if (json.data?.data && Array.isArray(json.data.data)) return json.data.data;
-    return [];
   };
 
   const form = useForm({
@@ -100,8 +91,6 @@ export default function PageForm({
     },
     mode: "onChange",
   });
-
-  // --- FUNGSI LOAD OPTIONS ---
   const loadInstitutions = async (inputValue: string) => {
     const token = getSafeToken();
     if (!token) return [];
@@ -171,36 +160,73 @@ export default function PageForm({
   };
 
   useEffect(() => {
-    if (defaultValues) {
-      let instId = "", instObj = null;
-      if (defaultValues.institution) {
-        instId = defaultValues.institution.id;
-        instObj = { label: defaultValues.institution.name, value: instId };
-      } else if (defaultValues.institution_id) {
-        instId = typeof defaultValues.institution_id === 'object' ? defaultValues.institution_id.id : defaultValues.institution_id;
-      }
+    if (!defaultValues) return;
 
-      let planId = "", planObj = null;
-      if (defaultValues.plan) {
-        planId = defaultValues.plan.id;
-        planObj = { label: defaultValues.plan.name, value: planId };
-      } else if (defaultValues.plan_id) {
-        planId = typeof defaultValues.plan_id === 'object' ? defaultValues.plan_id.id : defaultValues.plan_id;
-      }
+    const instId =
+      defaultValues.institution?.id ||
+      (typeof defaultValues.institution_id === "object"
+        ? defaultValues.institution_id.id
+        : defaultValues.institution_id) ||
+      "";
 
-      form.reset({
-        institution_id: instId,
-        plan_id: planId,
-        start_date: defaultValues.start_date?.split("T")[0] || "",
-        end_date: defaultValues.end_date?.split("T")[0] || "",
-        status: defaultValues.status || "active",
-        is_renewal: defaultValues.is_renewal || false,
+    const planId =
+      defaultValues.plan?.id ||
+      (typeof defaultValues.plan_id === "object"
+        ? defaultValues.plan_id.id
+        : defaultValues.plan_id) ||
+      "";
+
+    form.reset({
+      institution_id: instId,
+      plan_id: planId,
+      start_date: defaultValues.start_date?.split("T")[0] || "",
+      end_date: defaultValues.end_date?.split("T")[0] || "",
+      status: defaultValues.status || "active",
+      is_renewal: defaultValues.is_renewal || false,
+    });
+
+    if (defaultValues.institution) {
+      setSelectedInst({
+        label: defaultValues.institution.name,
+        value: defaultValues.institution.id,
       });
+    }
 
-      if (instObj) setSelectedInst(instObj);
-      if (planObj) setSelectedPlan(planObj);
+    if (defaultValues.plan) {
+      setSelectedPlan({
+        label: defaultValues.plan.name,
+        value: defaultValues.plan.id,
+      });
     }
   }, [defaultValues, form]);
+
+  useEffect(() => {
+    const init = async () => {
+      if (!defaultValues) return;
+
+      const instId =
+        defaultValues.institution?.id ||
+        defaultValues.institution_id;
+
+      const planId =
+        defaultValues.plan?.id ||
+        defaultValues.plan_id;
+
+      if (instId && !defaultValues.institution) {
+        const insts = await loadInstitutions("");
+        const found = insts.find((x) => x.value === instId);
+        if (found) setSelectedInst(found);
+      }
+
+      if (planId && !defaultValues.plan) {
+        const plans = await loadPlans("");
+        const found = plans.find((x) => x.value === planId);
+        if (found) setSelectedPlan(found);
+      }
+    };
+
+    init();
+  }, [defaultValues]);
 
   return (
     <SidebarInset>

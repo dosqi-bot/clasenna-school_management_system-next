@@ -19,12 +19,11 @@ import {
 } from "@radix-ui/react-hover-card";
 import { Button } from "./ui/button";
 import { Info, Loader2Icon } from "lucide-react";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { FilterField } from "./dynamic-filter";
 import Cookies from "js-cookie";
-import api from "@/lib/axios";
 
 export type PageBreadcrumb = {
   name: string;
@@ -57,6 +56,11 @@ export interface DynamicPageProps {
   showDetailTable?: boolean;
 }
 
+type QueryParams = Record<string, any>;
+type SortUpdater =
+  | { id: string; desc?: boolean }[]
+  | ((prev: { id: string; desc?: boolean }[]) => { id: string; desc?: boolean }[]);
+
 export function DynamicPage({
   title = "Dynamic Page",
   description = `This is ${title}`,
@@ -77,19 +81,19 @@ export function DynamicPage({
   const searchParams = useSearchParams();
   const router = useRouter();
 
-  const filterState: Record<string, any> = {};
+  const filterState: QueryParams = {};
   const [currentPage, setCurrentPage] = useState(1);
   const [totalData, setTotalData] = useState(10);
   const [pageSize, setPageSize] = useState(25);
-  const [data, setData] = useState<any[]>([]);
+  const [data, setData] = useState<Record<string, unknown>[]>([]);
   const [loading, setLoading] = useState(false);
   const [filters, setFilters] = useState(filterState);
   const [sortConfig, setSortConfig] = useState({
     key: "",
     direction: "",
   });
-  // dynamic fetch data
-  const fetchData = useCallback(async (query?: Record<string, any>) => {
+  const lastFetchKeyRef = useRef("");
+  const fetchData = useCallback(async (query?: QueryParams) => {
     setLoading(true);
     try {
       const user = JSON.parse(localStorage.getItem("user_data") || "{}");
@@ -144,7 +148,6 @@ export function DynamicPage({
         setPageSize(limit || 25);
         setCurrentPage(pageSize || 1);
 
-        // Generate query string dynamically
         const searchParams = new URLSearchParams();
         Object.entries(query || {}).forEach(([key, value]) => {
           if (value !== undefined && value !== null) {
@@ -154,16 +157,16 @@ export function DynamicPage({
 
         router.push(`?${searchParams.toString()}`);
       }
-    } catch (err: any) {
-      toast.error("Get unsuccessful!", { description: err.message });
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Unknown error";
+      toast.error("Get unsuccessful!", { description: message });
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [apiPath, queryWithTenandID, slugTenantID, router]);
 
-  // handle dynamic sort
-  const handleSortingChange = useCallback((sortUpdater: any) => {
-    let sort: any[] = [];
+  const handleSortingChange = useCallback((sortUpdater: SortUpdater) => {
+    let sort: { id: string; desc?: boolean }[] = [];
 
     if (typeof sortUpdater === "function") {
       sort = sortUpdater([]);
@@ -181,13 +184,11 @@ export function DynamicPage({
     );
   }, []);
 
-  // hande filter
-  const updateFilter = (newFilters: Record<string, any>) => {
+  const updateFilter = (newFilters: QueryParams) => {
     setFilters(newFilters);
     setCurrentPage(1);
   };
 
-  // hande reset filter
   const handleReset = () => {
     setFilters({});
     setCurrentPage(1);
@@ -199,10 +200,9 @@ export function DynamicPage({
       : [];
   }, [sortConfig]);
 
-  // useEffect section
   useEffect(() => {
     const hasParams = searchParams.toString().length > 0;
-    const query: Record<string, any> = hasParams
+    const query: QueryParams = hasParams
       ? Object.fromEntries(searchParams.entries())
       : {};
 
@@ -213,7 +213,7 @@ export function DynamicPage({
     if (query.limit && Number(query.limit) !== pageSize) {
       setPageSize(Number(query.limit));
     }
-  }, [searchParams]);
+  }, [searchParams, currentPage, pageSize]);
 
   useEffect(() => {
     const query = {
@@ -224,8 +224,12 @@ export function DynamicPage({
       sortOrder: sortConfig.direction || "desc",
     };
 
+    const fetchKey = JSON.stringify(query);
+    if (lastFetchKeyRef.current === fetchKey) return;
+    lastFetchKeyRef.current = fetchKey;
+
     fetchData(query);
-  }, [currentPage, pageSize, filters, sortConfig]);
+  }, [currentPage, pageSize, filters, sortConfig, fetchData]);
 
   return (
     <SidebarInset>
@@ -260,12 +264,9 @@ export function DynamicPage({
         </div>
       </header>
 
-      {/* Header & Table */}
       <div className="flex flex-1 flex-col gap-4 p-4 pt-0">
-        {/* Header */}
         {showHeader && (
           <div className="flex items-center justify-between w-full">
-            {/* Title Page */}
             <div className="flex items-center gap-2">
               <h4 className="scroll-m-20 text-2xl font-semibold tracking-tight first:mt-0">
                 {title}
@@ -289,7 +290,6 @@ export function DynamicPage({
               </HoverCard>
             </div>
 
-            {/* Loading */}
             {loading && (
               <div className="flex items-center pr-2">
                 <Loader2Icon className="w-7 h-7 animate-spin text-muted-foreground" />
@@ -298,7 +298,6 @@ export function DynamicPage({
           </div>
         )}
 
-        {/* Dynamic Table */}
         <DynamicTable
           data={data}
           totalData={totalData}

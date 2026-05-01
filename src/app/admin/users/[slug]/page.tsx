@@ -19,12 +19,9 @@ export default function DetailFormPage() {
 
   const fetchDataByID = async (id: any) => {
     try {
-      // 1. AMBIL TOKEN
       const userRaw = localStorage.getItem("user_data") || "{}";
       const userData = JSON.parse(userRaw);
       const token = userData.token || userData.access_token || "";
-
-      // 2. SISIPKAN KE HEADER
       const res = await fetch(`${apiPath}/${id}`, {
         method: "GET",
         headers: {

@@ -29,8 +29,6 @@ import {
 } from "@/components/ui/breadcrumb";
 import { PageBreadcrumb } from "@/components/dynamic-page";
 import { pageRoute, title, apiPath } from "../page.config";
-
-// --- 1. SKEMA VALIDASI ---
 const formSchema = z.object({
   name: z.string().min(1, "Plan Name is required"),
   description: z.string().optional(),
@@ -69,12 +67,10 @@ export default function PageForm({
       if (!raw) return "";
       const data = JSON.parse(raw);
       return data.token || data.access_token || "";
-    } catch (e) {
+    } catch {
       return "";
     }
   };
-
-  // --- 2. SETUP FORM ---
   const form = useForm({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -186,7 +182,6 @@ export default function PageForm({
 
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-              {/* Nama Plan */}
               <FormField
                 control={form.control}
                 name="name"
@@ -204,8 +199,6 @@ export default function PageForm({
                   </FormItem>
                 )}
               />
-
-              {/* Harga & Durasi */}
               <div className="grid grid-cols-2 gap-4">
                 <FormField
                   control={form.control}
@@ -249,8 +242,6 @@ export default function PageForm({
                   )}
                 />
               </div>
-
-              {/* Deskripsi */}
               <FormField
                 control={form.control}
                 name="description"
@@ -269,8 +260,6 @@ export default function PageForm({
                   </FormItem>
                 )}
               />
-
-              {/* --- DYNAMIC FEATURES SECTION --- */}
               <div className="space-y-4 border p-4 rounded-md">
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-medium">Plan Features</h3>
@@ -288,7 +277,6 @@ export default function PageForm({
 
                 {fields.map((field, index) => (
                   <div key={field.id} className="flex gap-2 items-start">
-                    {/* INPUT KEY */}
                     <FormField
                       control={form.control}
                       name={`features.${index}.key` as const}
@@ -299,7 +287,6 @@ export default function PageForm({
                               disabled={isDetail}
                               placeholder="Key (e.g. Max Users)"
                               {...field}
-                              // 🛠️ PERBAIKAN: Cast value ke string
                               value={field.value as string ?? ""}
                             />
                           </FormControl>
@@ -307,8 +294,6 @@ export default function PageForm({
                         </FormItem>
                       )}
                     />
-
-                    {/* INPUT VALUE */}
                     <FormField
                       control={form.control}
                       name={`features.${index}.value` as const}
@@ -319,7 +304,6 @@ export default function PageForm({
                               disabled={isDetail}
                               placeholder="Value (e.g. 50)"
                               {...field}
-                              // 🛠️ PERBAIKAN: Cast value ke string
                               value={field.value as string ?? ""}
                             />
                           </FormControl>
@@ -342,8 +326,6 @@ export default function PageForm({
                   </div>
                 ))}
               </div>
-              {/* ------------------------------- */}
-
               <div className="flex justify-end gap-3 mt-10">
                 <Button
                   type="button"

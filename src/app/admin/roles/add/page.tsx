@@ -13,7 +13,6 @@ export default function AddPage() {
   useEffect(() => {
     const userRaw = localStorage.getItem("user_data") || "{}";
     const userData = JSON.parse(userRaw);
-    // Gunakan apiPath dari module roles agar sidebar aktif di menu yang benar
     setSidebar(getSidebar(apiPath, userData));
   }, []);
 

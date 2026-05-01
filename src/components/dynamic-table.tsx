@@ -64,6 +64,8 @@ import { IRoute } from "./dynamic-page";
 import { useRouter } from "next/navigation";
 import { DynamicFilter, FilterField } from "./dynamic-filter";
 
+type RowData = Record<string, any>;
+
 export type DetailTable = {
   title?: string;
   description?: string;
@@ -87,18 +89,18 @@ export interface DefaultColumnFormat {
   | "percentage"
   | "html";
   href?: string;
-  formatter?: (value: any, row: Record<string, any>) => React.ReactNode;
+  formatter?: (value: any, row: RowData) => React.ReactNode;
   dateFormat?: string;
   timeFormat?: string;
   useTime?: boolean;
   fractions?: number;
 }
 
-function getNestedValue(obj: any, path: string): any {
+function getNestedValue(obj: RowData, path: string): unknown {
   return path.split(".").reduce((acc, key) => acc?.[key], obj) ?? "-";
 }
 
-export function generateColumns<T extends Record<string, any>>(
+export function generateColumns<T extends RowData>(
   columnFormats: DefaultColumnFormat[]
 ): ColumnDef<T>[] {
   return columnFormats.map(
@@ -177,7 +179,7 @@ export function generateColumns<T extends Record<string, any>>(
 }
 
 export interface DynamicTableProps {
-  data: any[];
+  data: RowData[];
   totalData?: number;
   pageSize?: number;
   pageRoute?: IRoute;
@@ -222,7 +224,7 @@ export function DynamicTable({
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
   const [rowSelection, setRowSelection] = useState({});
 
-  const columns = generateColumns<any>(columnFormats ?? []);
+  const columns = generateColumns<RowData>(columnFormats ?? []);
 
   const table = useReactTable({
     data,
@@ -234,9 +236,13 @@ export function DynamicTable({
     getFilteredRowModel: getFilteredRowModel(),
     onColumnVisibilityChange: setColumnVisibility,
     onRowSelectionChange: setRowSelection,
-    onSortingChange: (newSorting: any) => {
-      setSorting(newSorting);
-      onSortingChange?.(newSorting);
+    onSortingChange: (updaterOrValue) => {
+      const nextSorting =
+        typeof updaterOrValue === "function"
+          ? updaterOrValue(sorting)
+          : updaterOrValue;
+      setSorting(nextSorting);
+      onSortingChange?.(nextSorting);
     },
     pageCount: totalData ? Math.ceil(totalData / pageSize) : undefined,
     manualPagination: true,
@@ -255,7 +261,6 @@ export function DynamicTable({
 
   return (
     <div className="w-full">
-      {/* Filter Section */}
       <div className="flex flex-wrap items-center justify-between py-1 mb-3 gap-2">
         <div className="flex flex-wrap gap-2">
           {showAddAction && (
@@ -276,7 +281,6 @@ export function DynamicTable({
             </Button>
           )}
         </div>
-        {/* Filter Table */}
         <div className="flex flex-wrap items-center gap-2 ml-auto">
           <DynamicFilter
             filters={filters}
@@ -314,8 +318,6 @@ export function DynamicTable({
           )}
         </div>
       </div>
-
-      {/* Detail Table Section */}
       {showDetailTable && detailTable && (
         <div className="grid grid-cols-4 gap-4 mb-4">
           {detailTable.map((v, i) => (
@@ -336,8 +338,6 @@ export function DynamicTable({
           ))}
         </div>
       )}
-
-      {/* Table Section */}
       <div className="overflow-hidden rounded-md border">
         <Table>
           <TableHeader>
@@ -391,11 +391,8 @@ export function DynamicTable({
           </TableBody>
         </Table>
       </div>
-
-      {/* Pagination Section */}
       {data.length >= 1 && (
         <div className="flex items-center justify-between py-4">
-          {/* Jumlah terpilih */}
           <div className="text-muted-foreground text-sm flex items-center gap-2">
             <span className="text-sm text-muted-foreground">
               Rows per page:
@@ -430,8 +427,6 @@ export function DynamicTable({
               {table.getFilteredRowModel().rows.length} row(s) selected.
             </span>
           </div>
-
-          {/* Pagination */}
           <div className="flex items-center space-x-2">
             <Pagination>
               <PaginationContent>

@@ -34,7 +34,7 @@ export const columnFormats: DefaultColumnFormat[] = [
       if (value === "quiz") color = "bg-red-50 text-red-500";
       if (value === "midterm") color = "bg-yellow-50 text-yellow-500";
       if (!value) return "-";
-      return <span className={`px-2 py-1 rounded-full text-xs font-medium capitalize ${color}`}>{value}</span>
+      return <span className={`px-3 py-1 rounded-full text-xs font-medium capitalize ${color}`}>{value}</span>
     }
   },
   {

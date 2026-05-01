@@ -45,69 +45,42 @@ export default function Page() {
   const [sidebar, setSidebar] = useState<any>(null);
   const [showConfirm, setShowConfirm] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [user, setUser] = useState({});
 
-  // --- FUNGSI DELETE (DENGAN TOKEN) ---
   const handleDelete = async () => {
-    if (!selectedId) return;
     try {
-      // 1. Ambil Token
-      const userRaw = localStorage.getItem("user_data") || "{}";
-      const userData = JSON.parse(userRaw);
-      const token = userData.token || userData.access_token || "";
+      const tokenRaw = localStorage.getItem("user_data");
+      const token = tokenRaw ? JSON.parse(tokenRaw).token : "";
 
-      // 2. Fetch Delete dengan Token
       const res = await fetch(`${apiPath}/${selectedId}`, {
         method: "DELETE",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`
-        },
+        headers: { Authorization: `Bearer ${token}` },
       });
 
-      let json;
-      try { json = await res.json(); } catch (e) { json = {} }
-
-      if (res.status === 401) {
-        throw new Error("Sesi habis. Login ulang.");
-      }
-
-      if (!res.ok) {
-        throw new Error(json.message || "Gagal menghapus data");
-      }
-
-      toast.success(json.message || "Berhasil dihapus");
-      setTimeout(() => {
-        window.location.reload();
-      }, 1500);
-    } catch (err: any) {
-      toast.error("Delete unsuccessful!", { description: err.message });
-    } finally {
-      setShowConfirm(false);
-      setSelectedId(null);
+      if (!res.ok) throw new Error("Failed to delete");
+      toast.success("Subscription deleted successfully");
+      window.location.reload();
+    } catch (error) {
+      toast.error("Error deleting subscription");
     }
   };
 
   const viewAction = (id: string) => {
-    // Ambil nama model dari path (subscriptions)
     const modelName = apiPath.split("/").pop();
-
     return (
       <>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" className="h-8 w-8 p-0">
               <span className="sr-only">Open menu</span>
-              <MoreHorizontal />
+              <MoreHorizontal className="h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuLabel>Actions</DropdownMenuLabel>
             <DropdownMenuSeparator />
+
             {hasPermission(`${modelName}:get-by-id`) && (
-              <DropdownMenuItem
-                onClick={() => router.push(pageRoute.details(id))}
-              >
+              <DropdownMenuItem onClick={() => router.push(pageRoute.details(id))}>
                 View Data
               </DropdownMenuItem>
             )}
@@ -134,18 +107,20 @@ export default function Page() {
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-              <AlertDialogDescription className="mt-4">
+              <AlertDialogDescription>
                 This action cannot be undone. This will permanently delete the data.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction onClick={handleDelete} className="bg-red-600 hover:bg-red-700">Delete</AlertDialogAction>
+              <AlertDialogAction onClick={handleDelete} className="bg-red-600 hover:bg-red-700">
+                Delete
+              </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
       </>
-    )
+    );
   };
 
   const columnFormats: DefaultColumnFormat[] = [
@@ -156,6 +131,7 @@ export default function Page() {
       type: "html",
       sortable: false,
       textClassName: "text-center",
+
       formatter: (_value: any, original: any) => viewAction(original.id),
     },
   ];
@@ -164,7 +140,6 @@ export default function Page() {
     const userRaw = localStorage.getItem("user_data") || "{}";
     const userData = JSON.parse(userRaw);
     const sidebarData = getSidebar(pathname, userData);
-    setUser(userData);
     setSidebar(sidebarData);
   }, [pathname]);
 
@@ -178,7 +153,6 @@ export default function Page() {
         breadcrumb={breadcrumb}
         filterFields={filterFields}
         columnFormats={columnFormats}
-        // PERBAIKAN: Gunakan apiPath langsung (isinya sudah /api/subscriptions)
         apiPath={apiPath}
         pageRoute={pageRoute}
         showAddAction={true}
