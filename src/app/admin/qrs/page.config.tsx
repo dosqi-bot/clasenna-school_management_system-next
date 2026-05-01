@@ -78,7 +78,7 @@ export const columnFormats: DefaultColumnFormat[] = [
   {
     key: "view_qrs",
     title: "View QR",
-    type: "html", // 👈 Ubah type dari number ke html
+    type: "html",
     sortable: false,
     textClassName: "text-center px-4",
     formatter: (_val: any, row: any) => {

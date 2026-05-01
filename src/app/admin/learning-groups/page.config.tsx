@@ -44,14 +44,6 @@ export const columnFormats: DefaultColumnFormat[] = [
     textClassName: "mx-3 text-center",
   },
   {
-    key: "institution_name",
-    title: "Institution",
-    type: "text",
-    sortable: false,
-    textClassName: "mx-3 text-left",
-    formatter: (_val: any, row: any) => row.institution?.name || "-",
-  },
-  {
     key: "is_active",
     title: "Active",
     type: "text",

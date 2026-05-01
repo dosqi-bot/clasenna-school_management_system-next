@@ -1,6 +1,7 @@
 import { FilterField } from "@/components/dynamic-filter";
 import { DefaultColumnFormat } from "@/components/dynamic-table";
 import { toTitleCase } from "@/lib/helper";
+import { fa, tr } from "zod/v4/locales";
 export const title = "Attendance Logs";
 export const apiPath = "/api/attendance-logs";
 const uiPath = "/admin/attendance-logs";
@@ -16,10 +17,18 @@ export const pageRoute = {
 
 export const columnFormats: DefaultColumnFormat[] = [
   {
+    key: "learning_group_name",
+    title: "Learning Group",
+    type: "text",
+    sortable: true,
+    textClassName: "mx-3 text-left font-medium",
+    formatter: (val: string) => toTitleCase(val) || "-",
+  },
+  {
     key: "user_name",
     title: "User",
     type: "text",
-    sortable: false,
+    sortable: true,
     textClassName: "mx-3 text-left font-medium",
     formatter: (val: string) => toTitleCase(val) || "-",
   },
@@ -41,7 +50,7 @@ export const columnFormats: DefaultColumnFormat[] = [
     key: "qr_code",
     title: "QR Code",
     type: "text",
-    sortable: true,
+    sortable: false,
     textClassName: "mx-3 text-left font-mono text-xs",
   },
   {
@@ -69,9 +78,9 @@ export const columnFormats: DefaultColumnFormat[] = [
     textClassName: "mx-3 text-left capitalize",
     formatter: (value: string) => {
       let color = "bg-gray-100 text-gray-800";
-      if (value === "present") color = "bg-green-50 text-green-500";
+      if (value === "ontime") color = "bg-green-50 text-green-500";
       if (value === "absent") color = "bg-red-50 text-red-500";
-      if (value === "") color = "bg-yellow-50 text-yellow-500";
+      if (value === "late") color = "bg-yellow-50 text-yellow-500";
       if (!value) return "-";
       return <span className={`px-3 py-1 rounded-full text-xs font-medium capitalize ${color}`}>{value}</span>
     }

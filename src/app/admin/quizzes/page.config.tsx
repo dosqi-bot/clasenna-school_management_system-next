@@ -1,5 +1,6 @@
 import { FilterField } from "@/components/dynamic-filter";
 import { DefaultColumnFormat } from "@/components/dynamic-table";
+import { toTitleCase } from "@/lib/helper";
 
 export const title = "Quiz Monitoring"; // Ubah judul agar sesuai konteks
 export const apiPath = "/api/quizzes";
@@ -15,6 +16,14 @@ export const pageRoute = {
 };
 
 export const columnFormats: DefaultColumnFormat[] = [
+  {
+    key: "learning_group_name",
+    title: "Learning Group",
+    type: "text",
+    sortable: true,
+    textClassName: "mx-3 text-left font-mono text-xs",
+    formatter: (val: string) => toTitleCase(val) || "-",
+  },
   {
     key: "title",
     title: "Quiz Title",
@@ -36,22 +45,6 @@ export const columnFormats: DefaultColumnFormat[] = [
       if (!value) return "-";
       return <span className={`px-3 py-1 rounded-full text-xs font-medium capitalize ${color}`}>{value}</span>
     }
-  },
-  {
-    key: "institution_name",
-    title: "Institution",
-    type: "text",
-    sortable: false,
-    textClassName: "mx-3 text-left text-xs",
-    formatter: (_val: any, row: any) => row.institution?.name || "-",
-  },
-  {
-    key: "learning_group_name", // Virtual Key
-    title: "Class / Group",
-    type: "text",
-    sortable: false,
-    textClassName: "mx-3 text-left text-xs",
-    formatter: (_val: any, row: any) => row.learning_group?.name || "-",
   },
   {
     key: "start_time",

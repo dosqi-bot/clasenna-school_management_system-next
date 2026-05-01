@@ -1,5 +1,6 @@
 import { FilterField } from "@/components/dynamic-filter";
 import { DefaultColumnFormat } from "@/components/dynamic-table";
+import { toTitleCase } from "@/lib/helper";
 
 export const title = "Quiz Session";
 export const apiPath = "/api/quiz-sessions";
@@ -15,6 +16,14 @@ export const pageRoute = {
 };
 
 export const columnFormats: DefaultColumnFormat[] = [
+  {
+    key: "learning_group_name",
+    title: "Learning Group",
+    type: "text",
+    sortable: true,
+    textClassName: "mx-3 text-left font-mono text-xs",
+    formatter: (val: string) => toTitleCase(val) || "-",
+  },
   {
     key: "user_name",
     title: "Student Name",

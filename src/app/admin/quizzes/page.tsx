@@ -23,11 +23,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
-import { Eye, MoreHorizontal } from "lucide-react";
+import { MoreHorizontal } from "lucide-react";
 import { DefaultColumnFormat } from "@/components/dynamic-table";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { hasPermission } from "@/lib/permission/check";
 import { toast } from "sonner";
+import { is } from "zod/v4/locales";
 
 export default function Page() {
   const pathname = usePathname();
@@ -36,6 +37,7 @@ export default function Page() {
   const [sidebar, setSidebar] = useState<any>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [showConfirm, setShowConfirm] = useState(false);
+  const [isTenant, setIsTenant] = useState(false);
 
   const handleDelete = async () => {
     try {
@@ -114,7 +116,17 @@ export default function Page() {
     );
   };
 
+  const instutionColumn: DefaultColumnFormat = {
+    key: "institution_name",
+    title: "Institution",
+    type: "text",
+    sortable: false,
+    textClassName: "mx-3 text-left text-xs",
+    formatter: (_val: any, row: any) => row.institution_name || "-",
+  };
+
   const columnFormats: DefaultColumnFormat[] = [
+    ...(isTenant ? [] : [instutionColumn]),
     ...baseColumns,
     {
       key: "actions",
@@ -129,6 +141,7 @@ export default function Page() {
   useEffect(() => {
     const userRaw = localStorage.getItem("user_data") || "{}";
     const userData = JSON.parse(userRaw);
+    setIsTenant(!!userData.institution?.id);
     setSidebar(getSidebar(pathname, userData));
   }, [pathname]);
 
@@ -147,7 +160,8 @@ export default function Page() {
         showAddAction={true}
         showExportAction={false}
         showImportAction={false}
-        queryWithTenandID={false}
+        slugTenantID="q.institution_id"
+        queryWithTenandID={isTenant}
       />
     </SidebarProvider>
   );

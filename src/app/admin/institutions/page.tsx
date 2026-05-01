@@ -34,7 +34,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 
-import { MoreHorizontal, Archive } from "lucide-react";
+import { MoreHorizontal } from "lucide-react";
 import { toast } from "sonner";
 import { DefaultColumnFormat } from "@/components/dynamic-table";
 import { hasPermission } from "@/lib/permission/check";

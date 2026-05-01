@@ -31,13 +31,16 @@ export default function Page() {
       if (!res.ok) throw new Error(response?.message || "Invalid credentials");
 
       const data = response.data || {};
-      const token = response.token || data.token || response.access_token;
+      const token = data.token;
+      const institutionId = data.institution?.id;
 
       if (!token) {
         throw new Error("Token was not found in the server response.");
       }
+
       localStorage.setItem("user_data", JSON.stringify(data));
       Cookies.set("token", token, { expires: 1, path: "/" });
+      Cookies.set("tenant", institutionId, { expires: 1, path: "/" });
 
       if (rememberMe) {
         localStorage.setItem("remember_me", "true");

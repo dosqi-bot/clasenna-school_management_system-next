@@ -36,6 +36,7 @@ export default function Page() {
   const [sidebar, setSidebar] = useState<any>(null);
   const [showConfirm, setShowConfirm] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [isTenant, setIsTenant] = useState(false);
 
   const handleDelete = async () => {
     try {
@@ -114,7 +115,17 @@ export default function Page() {
     );
   };
 
+  const instutionColumn: DefaultColumnFormat = {
+    key: "institution_name",
+    title: "Institution",
+    type: "text",
+    sortable: false,
+    textClassName: "mx-3 text-left text-xs",
+    formatter: (_val: any, row: any) => row.institution_name || "-",
+  };
+
   const columnFormats: DefaultColumnFormat[] = [
+    ...(isTenant ? [] : [instutionColumn]),
     ...baseColumns,
     {
       key: "actions",
@@ -131,6 +142,7 @@ export default function Page() {
     const userRaw = localStorage.getItem("user_data") || "{}";
     const userData = JSON.parse(userRaw);
     const sidebarData = getSidebar(pathname, userData);
+    setIsTenant(!!userData.institution?.id);
     setSidebar(sidebarData);
   }, [pathname]);
 
@@ -149,7 +161,8 @@ export default function Page() {
         showAddAction={false}
         showExportAction={true}
         showImportAction={false}
-        queryWithTenandID={false}
+        slugTenantID="q.institution_id"
+        queryWithTenandID={isTenant}
       />
     </SidebarProvider>
   );

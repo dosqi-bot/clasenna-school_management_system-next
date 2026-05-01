@@ -17,17 +17,16 @@ export const pageRoute = {
 
 export const columnFormats: DefaultColumnFormat[] = [
   {
-    key: "user_name",
-    title: "User Name",
+    key: "learning_group_name",
+    title: "Learning Group",
     type: "text",
     sortable: true,
     textClassName: "mx-3 text-left font-mono text-xs",
     formatter: (val: string) => toTitleCase(val) || "-",
   },
-
   {
-    key: "learning_group_name",
-    title: "Group Name",
+    key: "user_name",
+    title: "User Name",
     type: "text",
     sortable: true,
     textClassName: "mx-3 text-left font-mono text-xs",
