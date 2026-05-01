@@ -121,7 +121,8 @@ export default function PageForm({
         throw new Error(json.message || `Failed to save data (Error ${res.status})`);
       }
 
-      toast.success(json.message || "Institution data saved successfully!");
+      const messsage = id ? "Institution updated successfully!" : `Institution created successfully! Your password: ${json.password}`;
+      toast.success(json.message || messsage);
       router.replace(redirect ?? pageRoute.list);
     } catch (err: any) {
       console.error(err);

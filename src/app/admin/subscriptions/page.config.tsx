@@ -3,8 +3,8 @@ import { DefaultColumnFormat } from "@/components/dynamic-table";
 import { toTitleCase } from "@/lib/helper";
 
 export const title = "Subscription Management";
-export const apiPath = "/api/subscriptions"; // API Route Next.js
-const uiPath = "/admin/subscriptions";       // URL Browser
+export const apiPath = "/api/subscriptions"; 
+const uiPath = "/admin/subscriptions";      
 
 export const breadcrumb = [{ name: "Subscription Management", href: uiPath }];
 
@@ -17,10 +17,10 @@ export const pageRoute = {
 
 export const columnFormats: DefaultColumnFormat[] = [
   {
-    key: "institution_name", // Key virtual (tidak harus sama dengan db)
+    key: "institution_name",
     title: "Institution",
     type: "text",
-    sortable: false, // Sort false karena data nested
+    sortable: false,
     textClassName: "mx-3 text-left font-medium",
     formatter: (val: any) => toTitleCase(val) || "-",
   },
