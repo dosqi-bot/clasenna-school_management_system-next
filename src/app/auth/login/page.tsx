@@ -40,7 +40,7 @@ export default function Page() {
 
       localStorage.setItem("user_data", JSON.stringify(data));
       Cookies.set("token", token, { expires: 1, path: "/" });
-      Cookies.set("tenant", institutionId, { expires: 1, path: "/" });
+      if (institutionId) Cookies.set("tenant", institutionId, { expires: 1, path: "/" });
 
       if (rememberMe) {
         localStorage.setItem("remember_me", "true");

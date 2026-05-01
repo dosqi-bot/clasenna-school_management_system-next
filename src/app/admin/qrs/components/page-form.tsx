@@ -265,7 +265,7 @@ export default function PageForm({ id, defaultValues, isDetail, breadcrumb }: Pr
                           field.onChange(option?.value || "");
                           setSelectedLearningGroup(option);
                         }}
-                        placeholder="Search Institution..."
+                        placeholder="Search Learning Group..."
                         isClearable
                       />
                     </FormControl>

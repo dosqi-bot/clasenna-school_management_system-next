@@ -31,6 +31,7 @@ import { pageRoute, title, apiPath } from "../page.config";
 import AsyncSelect from "react-select/async";
 import Select from "react-select";
 import { customSelectStyles, parseResponseData } from "@/lib/utils";
+import Cookies from "js-cookie";
 
 const formSchema = z.object({
   institution_id: z.string().min(1, "Institution is required"),
@@ -65,6 +66,7 @@ export default function PageForm({
   isDetail,
   breadcrumb,
 }: Props) {
+  const tenantId = Cookies.get("tenant");
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [selectedInstitution, setSelectedInstitution] = useState<any>(null);
@@ -84,7 +86,7 @@ export default function PageForm({
   const form = useForm({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      institution_id: "",
+      institution_id: tenantId || "",
       name: "",
       code: "",
       type: "school-class",
@@ -207,6 +209,12 @@ export default function PageForm({
     init();
   }, [defaultValues]);
 
+  useEffect(() => {
+    if (tenantId) {
+      form.setValue("institution_id", tenantId);
+    }
+  }, [tenantId]);
+
   return (
     <SidebarInset>
       <header className="flex h-16 items-center gap-2">
@@ -247,33 +255,35 @@ export default function PageForm({
 
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-              <FormField
-                control={form.control}
-                name="institution_id"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Institution</FormLabel>
-                    <FormControl>
-                      <AsyncSelect
-                        styles={customSelectStyles}
-                        isDisabled={isDetail}
-                        cacheOptions
-                        defaultOptions
-                        loadOptions={loadInstitutions}
-                        value={selectedInstitution}
-                        onChange={(option: any) => {
-                          field.onChange(option?.value || "");
-                          setSelectedInstitution(option);
-                        }}
-                        placeholder="Search Institution..."
-                        isClearable
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
+              {!tenantId && (
+                <FormField
+                  control={form.control}
+                  name="institution_id"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Institution</FormLabel>
+                      <FormControl>
+                        <AsyncSelect
+                          styles={customSelectStyles}
+                          isDisabled={isDetail}
+                          cacheOptions
+                          defaultOptions
+                          loadOptions={loadInstitutions}
+                          value={selectedInstitution}
+                          onChange={(option: any) => {
+                            field.onChange(option?.value || "");
+                            setSelectedInstitution(option);
+                          }}
+                          placeholder="Search Institution..."
+                          isClearable
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
+              
               <div className="grid grid-cols-2 gap-4">
                 <FormField
                   control={form.control}
