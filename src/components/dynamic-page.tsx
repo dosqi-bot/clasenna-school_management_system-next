@@ -54,6 +54,7 @@ export interface DynamicPageProps {
   showExportAction?: boolean;
   showImportAction?: boolean;
   showDetailTable?: boolean;
+  exportConfig?: any;
 }
 
 type QueryParams = Record<string, any>;
@@ -77,6 +78,8 @@ export function DynamicPage({
   showExportAction = true,
   showImportAction = true,
   showDetailTable = false,
+  exportConfig,
+
 }: DynamicPageProps) {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -308,6 +311,7 @@ export function DynamicPage({
           detailTable={detailTable}
           pageRoute={pageRoute}
           columnFormats={columnFormats}
+          exportConfig={exportConfig}
           onSortingChange={handleSortingChange}
           sortingState={sortingState}
           filters={filters}
@@ -318,6 +322,7 @@ export function DynamicPage({
             setCurrentPage(pageIndex + 1);
             setPageSize(pageSize);
           }}
+
         />
       </div>
     </SidebarInset>

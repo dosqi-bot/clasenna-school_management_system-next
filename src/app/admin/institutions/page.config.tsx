@@ -3,8 +3,6 @@ import { DefaultColumnFormat } from "@/components/dynamic-table";
 import { toTitleCase } from "@/lib/helper";
 
 export const title = "Institution Management";
-
-
 export const apiPath = "/api/institutions";
 const uiPath = "/admin/institutions";
 
@@ -114,3 +112,70 @@ export const filterFields: FilterField[] = [
     type: "date",
   },
 ];
+
+export const exportConfig = {
+  title: "Institutions",
+  filename: "institutions",
+  models: "institutions",
+  limit: 1000,
+  pageSize: 1000,
+  "column": [
+    {
+      "key": "name",
+      "label": "Institution Name",
+      "table": "",
+      "foreignKey": "",
+      "alias": ""
+    },
+    {
+      "key": "code",
+      "label": "Code",
+      "table": "",
+      "foreignKey": "",
+      "alias": ""
+    },
+    {
+      "key": "subscriptions.status",
+      "label": "Subscription Status",
+      "table": "subscriptions",
+      "foreignKey": "current_subscription_id",
+      "alias": "subscription"
+    },
+    {
+      "key": "subscriptions.start_date",
+      "label": "Start Date",
+      "table": "subscriptions",
+      "foreignKey": "current_subscription_id",
+      "alias": "subscription"
+    },
+    {
+      "key": "subscriptions.end_date",
+      "label": "End Date",
+      "table": "subscriptions",
+      "foreignKey": "current_subscription_id",
+      "alias": "subscription"
+    },
+    {
+      "key": "subscriptions.is_renewal",
+      "label": "Is Renewal",
+      "table": "subscriptions",
+      "foreignKey": "current_subscription_id",
+      "alias": "subscription"
+    },
+    {
+      "key": "status",
+      "label": "Institution Status",
+      "table": "",
+      "foreignKey": "",
+      "alias": ""
+    },
+    {
+      "key": "created_at",
+      "label": "Created At",
+      "table": "",
+      "foreignKey": "",
+      "alias": ""
+    }
+  ],
+
+};

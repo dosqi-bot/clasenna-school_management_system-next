@@ -88,3 +88,79 @@ export const filterFields: FilterField[] = [
     type: "date",
   },
 ];
+
+export const exportConfig = {
+  title: "Quiz Sessions",
+  filename: "quiz_sessions_export",
+  models: "quiz_sessions",
+  limit: 1000,
+  pageSize: 1000,
+  column: [
+
+    {
+      key: "users.name",
+      label: "Student Name",
+      table: "users",
+      foreignKey: "user_id",
+      alias: "user"
+    },
+
+    {
+      key: "quizzes.title",
+      label: "Quiz Title",
+      table: "quizzes",
+      foreignKey: "quiz_id",
+      alias: "quiz"
+    },
+
+    {
+      key: "status",
+      label: "Status",
+      table: "",
+      foreignKey: "",
+      alias: ""
+    },
+    {
+      key: "score",
+      label: "Final Score",
+      table: "",
+      foreignKey: "",
+      alias: ""
+    },
+    {
+      key: "cheating_count",
+      label: "Cheating Count",
+      table: "",
+      foreignKey: "",
+      alias: ""
+    },
+    {
+      key: "start_time",
+      label: "Start Time",
+      table: "",
+      foreignKey: "",
+      alias: ""
+    },
+    {
+      key: "end_time",
+      label: "End Time",
+      table: "",
+      foreignKey: "",
+      alias: ""
+    },
+    {
+      key: "device_info",
+      label: "Device Info",
+      table: "",
+      foreignKey: "",
+      alias: ""
+    },
+    {
+      key: "created_at",
+      label: "Created At",
+      table: "",
+      foreignKey: "",
+      alias: ""
+    }
+  ]
+};

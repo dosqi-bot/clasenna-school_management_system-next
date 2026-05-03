@@ -98,3 +98,70 @@ export const filterFields: FilterField[] = [
     type: "date",
   },
 ];
+
+export const exportConfig = {
+  title: "Users",
+  filename: "users",
+  models: "users",
+  limit: 1000,
+  pageSize: 1000,
+  "column": [
+    {
+      "key": "institution_name",
+      "label": "Institution Name",
+      "table": "institutions",
+      "foreignKey": "institution_id",
+      "alias": "institution"
+    },
+    {
+      "key": "name",
+      "label": "User Name",
+      "table": "",
+      "foreignKey": "",
+      "alias": ""
+    },
+    {
+      "key": "email",
+      "label": "Email",
+      "table": "",
+      "foreignKey": "",
+      "alias": ""
+    },
+    {
+      "key": "context_type",
+      "label": "Context Type",
+      "table": "",
+      "foreignKey": "",
+      "alias": ""
+    },
+    {
+      "key": "context_code",
+      "label": "Context Code",
+      "table": "",
+      "foreignKey": "",
+      "alias": ""
+    },
+    {
+      "key": "role_name",
+      "label": "Role Name",
+      "table": "roles",
+      "foreignKey": "role_id",
+      "alias": "role"
+    },
+    {
+      "key": "status",
+      "label": "Status",
+      "table": "",
+      "foreignKey": "",
+      "alias": ""
+    },
+    {
+      "key": "created_at",
+      "label": "Created At",
+      "table": "",
+      "foreignKey": "",
+      "alias": ""
+    }
+  ]
+
+};

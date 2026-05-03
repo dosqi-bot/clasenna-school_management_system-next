@@ -67,3 +67,85 @@ export const filterFields: FilterField[] = [
     placeholder: "Search code",
   },
 ];
+
+export const exportConfig = {
+  title: "Learning Groups",
+  filename: "learning_groups",
+  models: "learning_groups",
+  limit: 1000,
+  pageSize: 1000,
+  "column": [
+    {
+      "key": "name",
+      "label": "Institution Name",
+      "table": "institutions",
+      "foreignKey": "institution_id",
+      "alias": "institution"
+    },
+    {
+      "key": "code",
+      "label": "Code",
+      "table": "",
+      "foreignKey": "",
+      "alias": ""
+    },
+    {
+      "key": "name",
+      "label": "Group Name",
+      "table": "",
+      "foreignKey": "",
+      "alias": ""
+    },
+    {
+      "key": "type",
+      "label": "Type",
+      "table": "",
+      "foreignKey": "",
+      "alias": ""
+    },
+    {
+      "key": "level",
+      "label": "Level",
+      "table": "",
+      "foreignKey": "",
+      "alias": ""
+    },
+    {
+      "key": "major",
+      "label": "Major",
+      "table": "",
+      "foreignKey": "",
+      "alias": ""
+    },
+    {
+      "key": "department",
+      "label": "Department",
+      "table": "",
+      "foreignKey": "",
+      "alias": ""
+    },
+    {
+      "key": "academic_year",
+      "label": "Academic Year",
+      "table": "",
+      "foreignKey": "",
+      "alias": ""
+    },
+    {
+      "key": "is_active",
+      "label": "Active",
+      "table": "",
+      "foreignKey": "",
+      "alias": ""
+    },
+    {
+      "key": "created_at",
+      "label": "Created At",
+      "table": "",
+      "foreignKey": "",
+      "alias": ""
+    }
+
+  ],
+
+};

@@ -13,6 +13,7 @@ import {
   breadcrumb,
   title,
   filterFields,
+  exportConfig,
 } from "./page.config";
 import {
   DropdownMenu,
@@ -38,6 +39,7 @@ import { MoreHorizontal } from "lucide-react";
 import { toast } from "sonner";
 import { DefaultColumnFormat } from "@/components/dynamic-table";
 import { hasPermission } from "@/lib/permission/check";
+import { tr } from "zod/v4/locales";
 
 export default function Page() {
   const pathname = usePathname();
@@ -157,9 +159,10 @@ export default function Page() {
         apiPath={apiPath}
         pageRoute={pageRoute}
         showAddAction={true}
-        showExportAction={false}
-        showImportAction={false}
+        showExportAction={true}
+        showImportAction={true}
         queryWithTenandID={false}
+        exportConfig={exportConfig}
       />
     </SidebarProvider>
   );

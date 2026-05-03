@@ -13,6 +13,7 @@ import {
   breadcrumb,
   title,
   filterFields,
+  exportConfig,
 } from "./page.config";
 import {
   DropdownMenu,
@@ -163,6 +164,7 @@ export default function Page() {
         showImportAction={false}
         slugTenantID="q.institution_id"
         queryWithTenandID={isTenant}
+        exportConfig={exportConfig}
       />
     </SidebarProvider>
   );

@@ -28,7 +28,7 @@ const formSchema = z.object({
     type: z.enum(["file", "video", "link"]),
     description: z.string().optional(),
     file_url: z.string().optional(),
-    file: z.any().optional(), // File tidak wajib divalidasi string
+    file: z.any().optional(),
 });
 
 const typeOptions = [
@@ -109,15 +109,15 @@ export default function PageForm({ id, defaultValues, redirect, isDetail, breadc
             formData.append("title", data.title);
             formData.append("learning_group_id", data.learning_group_id);
             formData.append("type", data.type);
-            formData.append("uploaded_user_id", userId); // Otomatis isi ID admin yang login
+            formData.append("uploaded_user_id", userId);
 
             if (data.description) formData.append("description", data.description);
             if (data.file_url) formData.append("file_url", data.file_url);
-            if (data.file) formData.append("file", data.file); // Lampirkan file fisiknya
+            if (data.file) formData.append("file", data.file);
 
             const res = await fetch(url, {
                 method: id ? "PUT" : "POST",
-                body: formData, // Kirim form data
+                body: formData,
                 headers: {
                     Authorization: `Bearer ${token}`,
                 },

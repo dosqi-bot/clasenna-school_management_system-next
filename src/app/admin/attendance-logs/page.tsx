@@ -13,6 +13,7 @@ import {
   breadcrumb,
   title,
   filterFields,
+  exportConfig,
 } from "./page.config";
 import { DefaultColumnFormat } from "@/components/dynamic-table";
 
@@ -60,6 +61,7 @@ export default function Page() {
         showImportAction={false}
         slugTenantID="lg.institution_id"
         queryWithTenandID={isTenant}
+        exportConfig={exportConfig}
       />
     </SidebarProvider>
   );

@@ -59,3 +59,65 @@ export const columnFormats: DefaultColumnFormat[] = [
     textClassName: "mx-3 text-left truncate max-w-xs"
   },
 ];
+
+
+export const exportConfig = {
+  title: "Learning Resources",
+  filename: "learning_resources",
+  models: "learning_resources",
+  limit: 1000,
+  pageSize: 1000,
+  column: [
+    {
+      key: "title",
+      label: "Title",
+      table: "",
+      foreignKey: "",
+      alias: ""
+    },
+    {
+      key: "description",
+      label: "Description",
+      table: "",
+      foreignKey: "",
+      alias: ""
+    },
+    {
+      key: "type",
+      label: "Type",
+      table: "",
+      foreignKey: "",
+      alias: ""
+    },
+    {
+      key: "file_url",
+      label: "File/URL",
+      table: "",
+      foreignKey: "",
+      alias: ""
+    },
+    
+    {
+      key: "learning_groups.name", 
+      label: "Learning Group",
+      table: "learning_groups",
+      foreignKey: "learning_group_id",
+      alias: "learning_group"
+    },
+   
+    {
+      key: "users.name", 
+      label: "Uploaded By",
+      table: "users",
+      foreignKey: "uploaded_user_id",
+      alias: "uploaded_user"
+    },
+    {
+      key: "created_at",
+      label: "Created At",
+      table: "",
+      foreignKey: "",
+      alias: ""
+    }
+  ]
+};

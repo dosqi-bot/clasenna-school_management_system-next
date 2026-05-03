@@ -103,3 +103,72 @@ export const filterFields: FilterField[] = [
     placeholder: "Scan or type QR..."
   },
 ];
+
+export const exportConfig = {
+  title: "Attendance Logs",
+  filename: "attendance_logs_export",
+  models: "attendance_logs",
+  limit: 1000,
+  pageSize: 1000,
+  column: [
+
+    {
+      key: "users.name",
+      label: "User/Student Name",
+      table: "users",
+      foreignKey: "user_id",
+      alias: "user"
+    },
+
+    {
+      key: "status",
+      label: "Status",
+      table: "",
+      foreignKey: "",
+      alias: ""
+    },
+    {
+      key: "scanned_at",
+      label: "Scanned At",
+      table: "",
+      foreignKey: "",
+      alias: ""
+    },
+    {
+      key: "location_lat",
+      label: "Latitude",
+      table: "",
+      foreignKey: "",
+      alias: ""
+    },
+    {
+      key: "location_long",
+      label: "Longitude",
+      table: "",
+      foreignKey: "",
+      alias: ""
+    },
+    {
+      key: "distance_from_institution",
+      label: "Distance from Institution",
+      table: "",
+      foreignKey: "",
+      alias: ""
+    },
+
+    {
+      key: "qrs.code",
+      label: "QR Code Data",
+      table: "qrs",
+      foreignKey: "qr_id",
+      alias: "qr"
+    },
+    {
+      key: "created_at",
+      label: "Created At",
+      table: "",
+      foreignKey: "",
+      alias: ""
+    }
+  ]
+};

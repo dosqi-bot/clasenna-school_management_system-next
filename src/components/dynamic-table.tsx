@@ -20,6 +20,7 @@ import {
   Inbox,
   Plus,
   Upload,
+  Loader2Icon,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -63,6 +64,7 @@ import {
 import { IRoute } from "./dynamic-page";
 import { useRouter } from "next/navigation";
 import { DynamicFilter, FilterField } from "./dynamic-filter";
+import { toast } from "sonner";
 
 type RowData = Record<string, any>;
 
@@ -178,6 +180,7 @@ export function generateColumns<T extends RowData>(
   );
 }
 
+
 export interface DynamicTableProps {
   data: RowData[];
   totalData?: number;
@@ -192,6 +195,7 @@ export interface DynamicTableProps {
   sortingState?: SortingState;
   filters: Record<string, any>;
   filterFields?: FilterField[];
+  exportConfig?: any;
   updateFilter: (newFilters: Record<string, any>) => void;
   handleReset: () => void;
   onSortingChange?: (state: SortingState) => void;
@@ -212,6 +216,7 @@ export function DynamicTable({
   sortingState = [],
   filters,
   filterFields = [],
+  exportConfig,
   updateFilter,
   handleReset,
   onSortingChange,
@@ -223,6 +228,7 @@ export function DynamicTable({
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
   const [rowSelection, setRowSelection] = useState({});
+  const [isExporting, setIsExporting] = useState(false);
 
   const columns = generateColumns<RowData>(columnFormats ?? []);
 
@@ -259,25 +265,95 @@ export function DynamicTable({
     },
   });
 
+
+  const handleExport = async () => {
+    if (!exportConfig) {
+      toast.error("Export configuration is missing!");
+      return;
+    }
+
+    setIsExporting(true);
+    const loadingToast = toast.loading("Sedang menyusun file Excel, harap tunggu...");
+
+    try {
+      const user = JSON.parse(localStorage.getItem("user_data") || "{}");
+      const token = user.token;
+
+
+      const url = new URL("/api/export/excel", window.location.origin);
+
+      const res = await fetch(url.toString(), {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(exportConfig),
+      });
+
+      if (!res.ok) {
+        throw new Error("Gagal melakukan export data dari server.");
+      }
+
+
+      const contentType = res.headers.get("content-type");
+      if (contentType && contentType.includes("application/json")) {
+        const result = await res.json();
+
+
+        const downloadUrl = result.data?.url || result.data?.file_url || result.url || (typeof result.data === 'string' ? result.data : null);
+
+        if (downloadUrl) {
+          window.open(downloadUrl, "_blank");
+          toast.success("File Excel berhasil di-generate!", { id: loadingToast });
+        } else {
+          toast.error("URL File tidak ditemukan pada response server.", { id: loadingToast });
+        }
+      } else {
+
+        const blob = await res.blob();
+        const downloadUrl = window.URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = downloadUrl;
+        a.download = `${exportConfig.filename || "export_data"}.xlsx`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(downloadUrl);
+        toast.success("File Excel berhasil di-download!", { id: loadingToast });
+      }
+    } catch (error: any) {
+      toast.error(error.message || "Terjadi kesalahan saat export.", { id: loadingToast });
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   return (
     <div className="w-full">
       <div className="flex flex-wrap items-center justify-between py-1 mb-3 gap-2">
         <div className="flex flex-wrap gap-2">
           {showAddAction && (
             <Button onClick={() => router.push(pageRoute?.add ?? "")}>
-              <Plus strokeWidth={3} /> Add New
+              <Plus strokeWidth={3} className="mr-2" /> Add New
             </Button>
           )}
 
+          {/* 👇 TOMBOL EXPORT DIPERBARUI 👇 */}
           {showExportAction && (
-            <Button>
-              <Upload strokeWidth={3} /> Export
+            <Button onClick={handleExport} disabled={isExporting}>
+              {isExporting ? (
+                <Loader2Icon className="mr-2 animate-spin" />
+              ) : (
+                <Upload strokeWidth={3} className="mr-2" />
+              )}
+              {isExporting ? "Exporting..." : "Export"}
             </Button>
           )}
 
           {showImportAction && (
             <Button>
-              <Download strokeWidth={3} /> Import
+              <Download strokeWidth={3} className="mr-2" /> Import
             </Button>
           )}
         </div>
