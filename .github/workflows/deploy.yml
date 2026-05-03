@@ -3,7 +3,7 @@ name: Deploy to Production
 on:
   push:
     branches:
-      - update-next
+      - production
 
 jobs:
   deploy:
@@ -32,7 +32,8 @@ jobs:
             cd /home/akashiyuu/clasenna-project/clasenna-next-frontend
 
             echo "📥 Force Pull latest code"
-            git fetch https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/Tetrabit-id/clasenna-next-frontend.git update-next
+            # 👇 SUDAH DIUBAH: VPS akan menarik kode dari branch production
+            git fetch https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/Tetrabit-id/clasenna-next-frontend.git production
             git reset --hard FETCH_HEAD
 
             echo "📦 Install dependencies"
@@ -42,7 +43,6 @@ jobs:
             npm run build
 
             echo "🔄 Reload PM2"
-            # 👇 PERBAIKAN FINAL: Install PM2 di Node v20 sebelum menggunakannya
             npm install -g pm2
             pm2 reload clasenna-next-frontend
 
