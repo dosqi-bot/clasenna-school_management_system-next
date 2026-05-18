@@ -4,7 +4,7 @@ const nextConfig = {
     return [
       {
         source: '/api/:path*',
-        destination: 'https://clasenna.tetrabit.my.id/api/:path*',
+        destination: 'https://clasenna-crm.tetrabit.my.id/api/:path*',
       },
     ]
   },
